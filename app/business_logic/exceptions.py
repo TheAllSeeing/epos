@@ -1,0 +1,40 @@
+import json
+from dataclasses import dataclass, asdict
+from typing import dataclass_transform
+
+from pydantic import JsonValue
+
+
+@dataclass
+@dataclass_transform()
+class KnownException(Exception):
+    message: str
+
+    @property
+    def extra_info(self):
+        dump = asdict(self)
+        dump.pop('message')
+        return dump
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        dataclass(cls)
+
+    def __str__(self):
+        return self.message + '\n' + json.dumps(self.extra_info, indent=4)
+
+
+class ResourceNotFoundException(KnownException):
+    ref: str
+
+
+class ConflictException(KnownException):
+    conflict_field: str
+    conflict_value: JsonValue
+
+class AuthenticationException(KnownException):
+    expected_auth_type: str
+
+class UnauthorizedAccessException(KnownException):
+    current_user: str
+    target_user: str
