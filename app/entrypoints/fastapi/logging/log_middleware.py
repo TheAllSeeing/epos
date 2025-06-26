@@ -10,13 +10,28 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
     """Middleware for logging all requests and responses."""
 
     async def dispatch(self, request: Request, call_next):
-        # Generate a unique transaction ID using uuid4
-        transaction_id = str(uuid.uuid4())
+        transaction_id = self._generate_transaction_id()
+        self._store_transaction_id(request, transaction_id)
+        self._log_request_start(request, transaction_id)
+        start_time = time.time()
 
-        # Add transaction_id to request.state
+        try:
+            response = await call_next(request)
+            process_time = self._calculate_process_time(start_time)
+            self._log_request_success(request, response, transaction_id, process_time)
+            return response
+        except Exception as e:
+            process_time = self._calculate_process_time(start_time)
+            self._log_request_failure(request, e, transaction_id, process_time)
+            raise
+
+    def _generate_transaction_id(self) -> str:
+        return str(uuid.uuid4())
+
+    def _store_transaction_id(self, request: Request, transaction_id: str) -> None:
         request.state.transaction_id = transaction_id
 
-        # Log the request
+    def _log_request_start(self, request: Request, transaction_id: str) -> None:
         logger.debug(
             f"Request started",
             transaction_id=transaction_id,
@@ -25,37 +40,26 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             client=request.client.host if request.client else "unknown",
         )
 
-        # Record the start time
-        start_time = time.time()
+    def _calculate_process_time(self, start_time: float) -> float:
+        return time.time() - start_time
 
-        # Process the request
-        try:
-            response = await call_next(request)
+    def _log_request_success(self, request: Request, response, transaction_id: str, process_time: float) -> None:
+        logger.info(
+            f"Request completed in {process_time:.4f}s",
+            transaction_id=transaction_id,
+            method=request.method,
+            url=str(request.url),
+            status_code=response.status_code,
+            process_time=f"{process_time:.4f}s",
+        )
 
-            # Calculate processing time
-            process_time = time.time() - start_time
-
-            # Log the response
-            logger.info(
-                f"Request completed in {process_time:.4f}s",
-                transaction_id=transaction_id,
-                method=request.method,
-                url=str(request.url),
-                status_code=response.status_code,
-                process_time=f"{process_time:.4f}s",
-            )
-
-            return response
-        except Exception as e:
-            # Log any exceptions
-            process_time = time.time() - start_time
-            logger.error(
-                f"Request failed in {process_time:.4f}s",
-                transaction_id=transaction_id,
-                method=request.method,
-                url=str(request.url),
-                error=str(e),
-                process_time=f"{process_time:.4f}s",
-                exception=True,
-            )
-            raise
+    def _log_request_failure(self, request: Request, exception: Exception, transaction_id: str, process_time: float) -> None:
+        logger.error(
+            f"Request failed in {process_time:.4f}s",
+            transaction_id=transaction_id,
+            method=request.method,
+            url=str(request.url),
+            error=str(exception),
+            process_time=f"{process_time:.4f}s",
+            exception=True,
+        )

@@ -14,7 +14,6 @@ class AuthMiddleware(BaseHTTPMiddleware):
     def __init__(self, app, user_manager: UserManager):
         super().__init__(app)
         self.user_manager = user_manager
-        # Paths that don't require authentication
         self.public_paths = [
             "/auth/token",
             "/auth/register",
@@ -24,25 +23,42 @@ class AuthMiddleware(BaseHTTPMiddleware):
         ]
 
     async def dispatch(self, request: Request, call_next):
-        # Skip authentication for public paths
-        if any(request.url.path.startswith(path) for path in self.public_paths):
-            logger.debug(f"Skipping authentication for public path", path=request.url.path)
+        if self._is_public_path(request):
             return await call_next(request)
 
-        # Get the authorization header
+        authorization = self._get_authorization_header(request)
+        token = self._extract_token(authorization)
+        username = self._validate_token(token, request)
+        user = self._get_and_validate_user(username)
+        self._store_user_in_request(request, user, username)
+
+        return await call_next(request)
+
+    def _is_public_path(self, request: Request) -> bool:
+        if any(request.url.path.startswith(path) for path in self.public_paths):
+            logger.debug(f"Skipping authentication for public path", path=request.url.path)
+            return True
+        return False
+
+    @staticmethod
+    def _get_authorization_header(request: Request) -> str:
         authorization = request.headers.get("Authorization")
         if not authorization:
             raise AuthenticationException(f"Authorization header not found", expected_auth_type=AUTH_TYPE)
+        return authorization
 
-        # Extract the token
+    @staticmethod
+    def _extract_token(authorization: str) -> str:
         try:
             scheme, token = authorization.split()
             if scheme.lower() != "bearer":
                 raise AuthenticationException(f"Invalid authorization scheme", expected_auth_type=AUTH_TYPE)
+            return token
         except ValueError:
             raise AuthenticationException(f"Invalid token format", expected_auth_type=AUTH_TYPE)
 
-        # Validate the token
+    @staticmethod
+    def _validate_token(token: str, request: Request) -> str:
         try:
             logger.debug(f"Validating JWT token", path=request.url.path)
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -50,10 +66,11 @@ class AuthMiddleware(BaseHTTPMiddleware):
             if username is None:
                 raise AuthenticationException('Received invalid auth token (no username)', expected_auth_type=AUTH_TYPE)
             logger.debug(f"JWT token validated successfully", path=request.url.path, username=username)
+            return username
         except JWTError as e:
             raise AuthenticationException('Received invalid auth token (JWT Error)', expected_auth_type=AUTH_TYPE)
 
-        # Get the user
+    def _get_and_validate_user(self, username: str):
         logger.debug(f"Getting user by username", username=username)
         user_result = self.user_manager.get_by_username(username)
         if not user_result:
@@ -62,11 +79,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
         user, _ = user_result
         if not user.is_active:
             raise AuthenticationException('User is inactive', expected_auth_type=AUTH_TYPE)
+        return user
 
-        # Store the user in request.state
+    @staticmethod
+    def _store_user_in_request(request: Request, user, username: str):
         request.state.user = user
         request.state.user_id = user.id
         logger.info(f"User authenticated successfully", path=request.url.path, username=username, user_id=user.id)
-
-        # Continue processing the request
-        return await call_next(request)
