@@ -35,7 +35,7 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
             if not include_deleted:
                 stmt = stmt.where(DBBook.is_deleted.is_(False))
             return [self._build_resource_from_db(db_resource)
-                    for db_resource in session.execute(stmt).all()]
+                    for db_resource in session.exec(stmt).all()]
 
     def get_chapters(self, user_id: str, book_id: str, include_deleted: bool = False, section: ChapterSection = None) -> Sequence[ChapterResource]:
         self.get(user_id, book_id)  # Ensure the book exists for the user
@@ -45,7 +45,7 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
         if section is not None:
             query = query.where(DBChapter.section == section)
         with self._session() as session:
-            db_chapters = session.execute(query).all()
+            db_chapters = session.exec(query).all()
         return  self._build_chapters_from_db(db_chapters)
 
     def add_chapter(self,
@@ -106,7 +106,7 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
 
     def _build_db_instance_from_resource(self, user_id: str, resource: BookResource) -> DBBook:
         return DBBook(
-            id_=resource.id,
+            id_=resource.id_,
             user_id=user_id,
             title=resource.title,
             cover_url=resource.cover_url,

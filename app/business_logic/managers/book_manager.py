@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Sequence
+from uuid import uuid4
 
 from app.data_access.base.books import BooksDataAccess
 from app.models.book import BookResource, Book
@@ -14,6 +15,7 @@ class BookManager:
     def create(self, user_id: str, book: Book) -> BookResource:
         resource = BookResource(
             **book.model_dump(),
+            id=str(uuid4()),
             created_at=datetime.now(),
             updated_at=datetime.now(),
             is_deleted=False

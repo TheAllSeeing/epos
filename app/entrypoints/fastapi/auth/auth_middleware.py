@@ -7,17 +7,18 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from loguru import logger
 
 from app.business_logic.exceptions import AuthenticationException
-from app.business_logic.managers.user_manager import UserManager
-from app.entrypoints.fastapi.auth.auth_service import SECRET_KEY, ALGORITHM
+from app.business_logic.managers.auth_manager import AuthManager
+from app.models.user import UserAuthData
 
 AUTH_TYPE = 'Bearer'
 type ExceptionHandler[T: Exception] = Callable[[Request, T], Awaitable[JSONResponse]]
 type ExceptionHandlerMap[T: Exception] = Dict[type[T], ExceptionHandler[T]]
 
+
 class AuthMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, user_manager: UserManager, exception_handlers: ExceptionHandlerMap):
+    def __init__(self, app, auth_manager: AuthManager, exception_handlers: ExceptionHandlerMap):
         super().__init__(app)
-        self._user_manager = user_manager
+        self._auth_manager = auth_manager
         self._exception_handlers = exception_handlers
         self.public_paths = [
             "/auth/token",
@@ -34,9 +35,9 @@ class AuthMiddleware(BaseHTTPMiddleware):
         try:
             authorization = self._get_authorization_header(request)
             token = self._extract_token(authorization)
-            username = self._validate_token(token, request)
-            user = self._get_and_validate_user(username)
-            self._store_user_in_request(request, user, username)
+            user_auth = self._validate_token(token, request)
+            request.state.user = user_auth
+            logger.info(f"User authenticated successfully", path=request.url.path, user_id=user_auth.id)
         except Exception as e:
             for exception_type, handler in self._exception_handlers.items():
                 if isinstance(e, exception_type):
@@ -68,32 +69,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
         except ValueError:
             raise AuthenticationException(f"Invalid token format", expected_auth_type=AUTH_TYPE)
 
-    @staticmethod
-    def _validate_token(token: str, request: Request) -> str:
-        try:
-            logger.debug(f"Validating JWT token", path=request.url.path)
-            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-            username = payload.get("sub")
-            if username is None:
-                raise AuthenticationException('Received invalid auth token (no username)', expected_auth_type=AUTH_TYPE)
-            logger.debug(f"JWT token validated successfully", path=request.url.path, username=username)
-            return username
-        except JWTError as e:
-            raise AuthenticationException('Received invalid auth token (JWT Error)', expected_auth_type=AUTH_TYPE)
+    def _validate_token(self, token: str, request: Request) -> UserAuthData:
+        user_auth_data = self._auth_manager.validate_token(token)
+        logger.debug(f"JWT token validated successfully", path=request.url.path)
+        return user_auth_data
 
-    def _get_and_validate_user(self, username: str):
-        logger.debug(f"Getting user by username", username=username)
-        user_result = self._user_manager.get_by_username(username)
-        if not user_result:
-            raise AuthenticationException('User not found', expected_auth_type=AUTH_TYPE)
-
-        user, _ = user_result
-        if not user.is_active:
-            raise AuthenticationException('User is inactive', expected_auth_type=AUTH_TYPE)
-        return user
-
-    @staticmethod
-    def _store_user_in_request(request: Request, user, username: str):
-        request.state.user = user
-        request.state.user_id = user.id
-        logger.info(f"User authenticated successfully", path=request.url.path, username=username, user_id=user.id)

@@ -21,6 +21,6 @@ class UsersRouter(APIRouter):
 
 
     def _validate_allowed_operation(self, user_id: Annotated[str, Path()], request: Request):
-        if request.state.user_id != user_id and request.state.user.role is not UserRole.ADMIN:
+        if request.state.user.id != user_id and request.state.user.role is not UserRole.ADMIN:
             raise UnauthorizedAccessException("You may not view resource that you do not own",
-                                              current_user=request.state.user_id, target_user=user_id)
+                                              current_user=request.state.user.id, target_user=user_id)

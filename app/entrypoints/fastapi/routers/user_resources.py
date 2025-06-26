@@ -40,5 +40,5 @@ class UserResourcesRouter(APIRouter):
         self.include_router(tags_router, prefix='/tags', tags=["Tags"])
 
     def _validate_allowed_operation(self, user_id: Annotated[str, Path()], request: Request):
-        if user_id != request.state.user_id and request.state.user.role is not UserRole.ADMIN:
+        if user_id != request.state.user.id and request.state.user.role is not UserRole.ADMIN:
             raise HTTPException(status_code=403, detail="Not allowed")

@@ -1,58 +1,42 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional, Sequence
 
 from loguru import logger
 
+from app.auth.user_authenticator.user_authenticator import UserAuthenticator
+from app.business_logic.exceptions import ConflictException
 from app.data_access.base.users import UsersDataAccess
-from app.models.auth import Token
-from app.models.user import UserCreate, UserUpdate, UserResource
-from app.entrypoints.fastapi.auth.auth_service import get_password_hash, verify_password, create_access_token
+from app.models.user import UserCreationRequest, UserUpdateRequest, UserResource
+
 
 
 class UserManager:
-    def __init__(self, data_access: UsersDataAccess):
+    def __init__(self, data_access: UsersDataAccess, authenticator: UserAuthenticator):
         self._data_access = data_access
+        self._authenticator = authenticator
 
-    def create(self, user: UserCreate) -> UserResource:
+    def create(self, user_creation_request: UserCreationRequest) -> UserResource:
         """Create a new user."""
-        logger.debug(f"Creating new user", username=user.username, email=user.email)
+        logger.debug(f"Creating new user", username=user_creation_request.username, email=user_creation_request.email)
 
-        self._check_username_email_availability(user.username, user.email)
-        hashed_password = self._hash_password(user.password)
-        resource = self._create_user_resource(user)
-        db_user = self._create_user_in_database(resource, hashed_password)
-
-        logger.info(f"User created successfully", user_id=db_user.id, username=db_user.username)
-        return db_user
+        self._check_username_email_availability(user_creation_request.username, user_creation_request.email)
+        user_resource = self._data_access.create(user_creation_request)
+        logger.info(f"User created successfully", user_id=user_resource.id, username=user_resource.username)
+        return user_resource
 
     def _check_username_email_availability(self, username: str, email: str) -> None:
-        if self._data_access.get_by_username(username):
-            from app.business_logic.exceptions import ConflictException
+        if self._data_access.search(username=username):
             raise ConflictException("Username already exists", conflict_field="username", conflict_value=username)
 
-        if self._data_access.get_by_email(email):
-            from app.business_logic.exceptions import ConflictException
+        if self._data_access.search(email=email):
             raise ConflictException("Email already exists", conflict_field="email", conflict_value=email)
 
-    def _hash_password(self, password: str) -> str:
-        return get_password_hash(password)
-
-    def _create_user_resource(self, user: UserCreate) -> UserResource:
-        return UserResource(
-            id=str(uuid.uuid4()),
-            username=user.username,
-            email=user.email,
-            role=user.role,
-            is_active=user.is_active,
-            created_at=datetime.now(),
-            updated_at=datetime.now()
-        )
 
     def _create_user_in_database(self, resource: UserResource, hashed_password: str) -> UserResource:
         return self._data_access.create(resource, hashed_password=hashed_password)
 
-    def update(self, id_: str, user_update: UserUpdate) -> UserResource:
+    def update(self, id_: str, user_update: UserUpdateRequest) -> UserResource:
         """Update an existing user."""
         logger.debug(f"Updating user", user_id=id_)
 
@@ -99,37 +83,23 @@ class UserManager:
         logger.info(f"Found {len(users)} users", count=len(users), include_deleted=include_deleted)
         return users
 
-    def authenticate(self, username: str, password: str) -> UserResource:
-        """Authenticate a user."""
-        logger.debug(f"Authenticating user", username=username)
-        result = self._data_access.get_by_username(username)
-        if not result:
-            from app.business_logic.exceptions import AuthenticationException
-            raise AuthenticationException("User not found", expected_auth_type="password")
-
-        user, hashed_password = result
-        self._verify_user_password(password, hashed_password)
-
-        logger.info(f"User authenticated successfully", username=username, user_id=user.id)
-        return user
 
     def _get_existing_user(self, id_: str) -> UserResource:
         existing = self._data_access.get(id_)
         logger.debug(f"Found existing user", user_id=id_, username=existing.username)
         return existing
 
-    def _check_username_email_conflicts(self, user_update: UserUpdate, existing: UserResource) -> None:
+    def _check_username_email_conflicts(self, user_update: UserUpdateRequest, existing: UserResource) -> None:
         if user_update.username and user_update.username != existing.username:
-            if self._data_access.get_by_username(user_update.username):
-                from app.business_logic.exceptions import ConflictException
+            if self._data_access.search(username=user_update.username):
                 raise ConflictException("Username already exists", conflict_field="username", conflict_value=user_update.username)
 
         if user_update.email and user_update.email != existing.email:
-            if self._data_access.get_by_email(user_update.email):
-                from app.business_logic.exceptions import ConflictException
+            if self._data_access.search(email=user_update.email):
                 raise ConflictException("Email already exists", conflict_field="email", conflict_value=user_update.email)
 
-    def _create_updated_user_resource(self, existing: UserResource, user_update: UserUpdate) -> UserResource:
+    @staticmethod
+    def _create_updated_user_resource(existing: UserResource, user_update: UserUpdateRequest) -> UserResource:
         return UserResource(
             id=existing.id,
             username=user_update.username or existing.username,
@@ -148,14 +118,3 @@ class UserManager:
         hashed_password = self._hash_password(password)
         return self._data_access.update(id_, user, hashed_password=hashed_password)
 
-    def _verify_user_password(self, password: str, hashed_password: str) -> None:
-        """Verify that the provided password matches the hashed password."""
-        verify_password(password, hashed_password)
-
-    def create_access_token(self, user: UserResource, expires_delta: Optional[timedelta] = None) -> Token:
-        """Create an access token for a user."""
-        logger.debug(f"Creating access token for user", username=user.username, user_id=user.id)
-        data = {"sub": user.username}
-        token = create_access_token(data, expires_delta)
-        logger.info(f"Access token created for user", username=user.username, user_id=user.id)
-        return Token(access_token=token, token_type="bearer")

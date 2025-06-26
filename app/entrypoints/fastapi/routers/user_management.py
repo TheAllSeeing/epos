@@ -3,8 +3,9 @@ from typing import Sequence
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from app.business_logic.managers.user_manager import UserManager
-from app.models.user import UserResource, UserUpdate
-from app.entrypoints.fastapi.auth.auth_service import get_current_user
+from app.models.auth import Token
+from app.models.user import UserResource, UserUpdateRequest
+from app.entrypoints.fastapi.auth.current_user import CurrentUser
 
 
 class UsersManagementRouter(APIRouter):
@@ -19,9 +20,6 @@ class UsersManagementRouter(APIRouter):
         self.put("/{id_}")(self._update)
         self.delete("/{id_}")(self._delete)
 
-    def _get_current_user(self, token_data) -> UserResource:
-        """Get the current user from token data."""
-        return self._manager.get_by_username(token_data.username)[0]
 
     def _ensure_admin(self, user: UserResource) -> None:
         """Ensure the user is an admin or raise an exception."""
@@ -39,7 +37,7 @@ class UsersManagementRouter(APIRouter):
                 detail="Not enough permissions"
             )
 
-    def _ensure_admin_for_role_change(self, user: UserResource, payload: UserUpdate) -> None:
+    def _ensure_admin_for_role_change(self, user: UserResource, payload: UserUpdateRequest) -> None:
         """Ensure the user is an admin if trying to change roles."""
         if payload.role is not None and user.role != "admin":
             raise HTTPException(
@@ -47,31 +45,27 @@ class UsersManagementRouter(APIRouter):
                 detail="Not enough permissions to change role"
             )
 
-    async def _get(self, id_: str, token_data = Depends(get_current_user)) -> UserResource:
+    async def _get(self, id_: str, current_user: CurrentUser) -> UserResource:
         """Get a user by ID."""
-        current_user = self._get_current_user(token_data)
         self._ensure_self_or_admin(current_user, id_)
         return self._manager.get(id_)
 
-    async def _update(self, id_: str, payload: UserUpdate, token_data = Depends(get_current_user)) -> UserResource:
+    async def _update(self, id_: str, payload: UserUpdateRequest, current_user: CurrentUser) -> UserResource:
         """Update a user."""
-        current_user = self._get_current_user(token_data)
         self._ensure_self_or_admin(current_user, id_)
         self._ensure_admin_for_role_change(current_user, payload)
         return self._manager.update(id_, payload)
 
-    async def _delete(self, id_: str, token_data = Depends(get_current_user)) -> UserResource:
+    async def _delete(self, id_: str, current_user: CurrentUser) -> UserResource:
         """Delete a user."""
-        current_user = self._get_current_user(token_data)
         self._ensure_admin(current_user)
         return self._manager.delete(id_)
 
     async def _search(
             self,
+            current_user: CurrentUser,
             include_deleted: bool = Query(False),
-            token_data = Depends(get_current_user)
     ) -> Sequence[UserResource]:
         """Search for users."""
-        current_user = self._get_current_user(token_data)
         self._ensure_admin(current_user)
         return self._manager.search(include_deleted=include_deleted)

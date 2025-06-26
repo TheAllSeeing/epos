@@ -1,17 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import APIRouter, Depends, Request
+from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 
-from app.business_logic.exceptions import AuthenticationException
+from app.business_logic.managers.auth_manager import AuthManager
 from app.business_logic.managers.user_manager import UserManager
 from app.models.auth import Token
-from app.models.user import UserCreate, UserResource
-from app.entrypoints.fastapi.auth.auth_service import get_current_user
+from app.models.user import UserCreationRequest, UserResource
+from app.entrypoints.fastapi.auth.current_user import CurrentUser
 
+AuthRequirement = Depends(OAuth2PasswordBearer(tokenUrl="auth/token"))
 
 class AuthRouter(APIRouter):
-    def __init__(self, user_manager: UserManager):
+    def __init__(self, user_manager: UserManager, auth_manager: AuthManager = None):
         super().__init__()
         self._user_manager = user_manager
+        self._auth_manager = auth_manager
         self._register_routes()
 
     def _register_routes(self):
@@ -21,20 +23,13 @@ class AuthRouter(APIRouter):
 
     async def _login(self, form_data: OAuth2PasswordRequestForm = Depends()) -> Token:
         """Login and get an access token."""
-        user = self._user_manager.authenticate(form_data.username, form_data.password)
-        return self._user_manager.create_access_token(user)
+        user = self._auth_manager.authenticate(form_data.username, form_data.password)
+        return self._auth_manager.create_access_token(user)
 
-    async def _register(self, user: UserCreate) -> UserResource:
+    async def _register(self, user: UserCreationRequest) -> UserResource:
         """Register a new user."""
         return self._user_manager.create(user)
 
-    async def _get_current_user(self, token_data = Depends(get_current_user)) -> UserResource:
+    async def _get_current_user(self, current_user: CurrentUser, auth_req: str = AuthRequirement) -> UserResource:
         """Get the current user."""
-        user = self._user_manager.get_by_username(token_data.username)
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication credentials",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        return user[0]  # Return just the user resource, not the tuple with password
+        return self._user_manager.get(current_user.id)

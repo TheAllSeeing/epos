@@ -20,7 +20,7 @@ class TagsSQLDataAccess(SQLDataAccessCore[TagResource, DBTag], TagsDataAccess):
         user_id: str | None = None,
         name: str | None = None,
         collection_id: int | None = None,
-    ) -> Sequence[DBTag]:
+    ) -> Sequence[TagResource]:
         with self._session() as session:
             stmt = select(DBTag)
             if user_id is not None:
@@ -32,7 +32,7 @@ class TagsSQLDataAccess(SQLDataAccessCore[TagResource, DBTag], TagsDataAccess):
             if not include_deleted:
                 stmt = stmt.where(DBTag.is_deleted.is_(False))
             return [self._build_resource_from_db(db_resource)
-                    for db_resource in session.execute(stmt).all()]
+                    for db_resource in session.exec(stmt).all()]
 
     def _build_resource_from_db(self, db_instance: DBTag) -> TagResource:
         return TagResource(
@@ -46,7 +46,7 @@ class TagsSQLDataAccess(SQLDataAccessCore[TagResource, DBTag], TagsDataAccess):
 
     def _build_db_instance_from_resource(self, user_id: str, resource: TagResource) -> DBTag:
         return DBTag(
-            id_=resource.id,
+            id_=resource.id_,
             user_id=user_id,
             name=resource.name,
             collection_id=resource.collection_id,

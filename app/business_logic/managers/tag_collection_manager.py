@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Sequence
+from uuid import uuid4
 
 from app.data_access.base.tag_collections import TagCollectionsDataAccess
 from app.models.tag_collection import TagCollection, TagCollectionResource
@@ -12,6 +13,7 @@ class TagCollectionManager:
     def create(self, user_id: str, collection: TagCollection) -> TagCollectionResource:
         resource = TagCollectionResource(
             **collection.model_dump(),
+            id=str(uuid4()),
             created_at=datetime.now(),
             updated_at=datetime.now(),
             is_deleted=False

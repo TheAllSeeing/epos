@@ -1,19 +1,19 @@
 from abc import ABC, abstractmethod
 from typing import Sequence, Optional
 
-from app.models.user import UserResource
+from app.models.user import UserResource, UserCreationRequest, UserUpdateRequest
 
 
 class UsersDataAccess(ABC):
     """User-specific CRUD+search contract."""
 
     @abstractmethod
-    def create(self, instance: UserResource, hashed_password: str = "") -> UserResource:
+    def create(self, user_creation_request: UserCreationRequest) -> UserResource:
         """Create a new user."""
         ...
 
     @abstractmethod
-    def update(self, id_: str, updated_instance: UserResource, hashed_password: str = None) -> UserResource:
+    def update(self, id_: str, user_update_request: UserUpdateRequest) -> UserResource:
         """Update an existing user."""
         ...
 
@@ -38,6 +38,6 @@ class UsersDataAccess(ABC):
         ...
 
     @abstractmethod
-    def search(self, *, include_deleted: bool = False) -> Sequence[UserResource]:
+    def search(self, *, username: str = None, email: str = None, include_deleted: bool = False) -> Sequence[UserResource]:
         """Search for users."""
         ...

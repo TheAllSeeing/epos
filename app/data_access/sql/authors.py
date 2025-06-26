@@ -26,7 +26,7 @@ class AuthorsSQLDataAccess(SQLDataAccessCore[AuthorResource, DBAuthor], AuthorsD
             if not include_deleted:
                 stmt = stmt.where(DBAuthor.is_deleted.is_(False))
             return [self._build_resource_from_db(db_resource)
-                    for db_resource in session.execute(stmt).all()]
+                    for db_resource in session.exec(stmt).all()]
 
     def _build_resource_from_db(self, db_instance: DBAuthor) -> AuthorResource:
         return AuthorResource(
@@ -39,7 +39,7 @@ class AuthorsSQLDataAccess(SQLDataAccessCore[AuthorResource, DBAuthor], AuthorsD
 
     def _build_db_instance_from_resource(self, user_id: str, resource: AuthorResource) -> DBAuthor:
         return DBAuthor(
-            id_=resource.id,
+            id=resource.id_,
             user_id=user_id,
             name=resource.name,
             created_at=resource.created_at,

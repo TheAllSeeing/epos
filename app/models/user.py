@@ -13,11 +13,15 @@ class User(BaseModel):
     is_active: bool = True
 
 
-class UserCreate(User):
-    pass
+class UserCreationRequest(User):
+    username: str
+    email: str
+    password: str
+    role: UserRole = UserRole.USER
+    is_active: bool = True
 
 
-class UserUpdate(BaseModel):
+class UserUpdateRequest(BaseModel):
     username: str | None = None
     email: str | None = None
     password: str | None = None
@@ -25,13 +29,17 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
 
 
-class UserResource(BaseModel):
+class UserAuthData(BaseModel):
     id: str
-    username: str
-    email: str
     role: UserRole
+
+
+class UserResource(UserAuthData):
+    email: str
+    hashed_password: str
     is_active: bool
     created_at: datetime
     updated_at: datetime
+    username: str
 
     model_config = ConfigDict(from_attributes=True)

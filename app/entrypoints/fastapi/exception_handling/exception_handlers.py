@@ -61,7 +61,7 @@ async def known_exception_handler(request: Request, exc: KnownException):
     )
 
 async def unknown_exception_handler(request: Request, exc: Exception):
-    logger.exception("Encountered unknown exception")
+    logger.opt(exception=exc).error("Encountered unknown exception")
 
     response_data = {
         "detail": "Encountered an unexpected error.",

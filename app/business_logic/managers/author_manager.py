@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Sequence
+from uuid import uuid4
 
 from app.data_access.base.authors import AuthorsDataAccess
 from app.models.author import Author, AuthorResource
@@ -12,6 +13,7 @@ class AuthorManager:
     def create(self, user_id: str, author: Author) -> AuthorResource:
         resource = AuthorResource(
             **author.model_dump(),
+            id=str(uuid4()),
             created_at=datetime.now(),
             updated_at=datetime.now(),
             is_deleted=False
