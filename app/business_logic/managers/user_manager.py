@@ -18,20 +18,28 @@ class UserManager:
         """Create a new user."""
         logger.debug(f"Creating new user", username=user.username, email=user.email)
 
-        # Check if username or email already exists
-        if self._data_access.get_by_username(user.username):
+        self._check_username_email_availability(user.username, user.email)
+        hashed_password = self._hash_password(user.password)
+        resource = self._create_user_resource(user)
+        db_user = self._create_user_in_database(resource, hashed_password)
+
+        logger.info(f"User created successfully", user_id=db_user.id, username=db_user.username)
+        return db_user
+
+    def _check_username_email_availability(self, username: str, email: str) -> None:
+        if self._data_access.get_by_username(username):
             from app.business_logic.exceptions import ConflictException
-            raise ConflictException("Username already exists", conflict_field="username", conflict_value=user.username)
+            raise ConflictException("Username already exists", conflict_field="username", conflict_value=username)
 
-        if self._data_access.get_by_email(user.email):
+        if self._data_access.get_by_email(email):
             from app.business_logic.exceptions import ConflictException
-            raise ConflictException("Email already exists", conflict_field="email", conflict_value=user.email)
+            raise ConflictException("Email already exists", conflict_field="email", conflict_value=email)
 
-        # Hash the password
-        hashed_password = get_password_hash(user.password)
+    def _hash_password(self, password: str) -> str:
+        return get_password_hash(password)
 
-        # Create the user resource
-        resource = UserResource(
+    def _create_user_resource(self, user: UserCreate) -> UserResource:
+        return UserResource(
             id=str(uuid.uuid4()),
             username=user.username,
             email=user.email,
@@ -41,50 +49,20 @@ class UserManager:
             updated_at=datetime.now()
         )
 
-        # Create the user in the database with the hashed password
-        db_user = self._data_access.create(resource, hashed_password=hashed_password)
-
-        logger.info(f"User created successfully", user_id=db_user.id, username=db_user.username)
-        return db_user
+    def _create_user_in_database(self, resource: UserResource, hashed_password: str) -> UserResource:
+        return self._data_access.create(resource, hashed_password=hashed_password)
 
     def update(self, id_: str, user_update: UserUpdate) -> UserResource:
         """Update an existing user."""
         logger.debug(f"Updating user", user_id=id_)
 
-        # Get the existing user
-        existing = self._data_access.get(id_)
-        logger.debug(f"Found existing user", user_id=id_, username=existing.username)
+        existing = self._get_existing_user(id_)
+        self._check_username_email_conflicts(user_update, existing)
+        updated = self._create_updated_user_resource(existing, user_update)
+        result = self._update_user_in_database(id_, updated)
 
-        # Check if username or email already exists
-        if user_update.username and user_update.username != existing.username:
-            if self._data_access.get_by_username(user_update.username):
-                from app.business_logic.exceptions import ConflictException
-                raise ConflictException("Username already exists", conflict_field="username", conflict_value=user_update.username)
-
-        if user_update.email and user_update.email != existing.email:
-            if self._data_access.get_by_email(user_update.email):
-                from app.business_logic.exceptions import ConflictException
-                raise ConflictException("Email already exists", conflict_field="email", conflict_value=user_update.email)
-
-        # Update the user resource
-        updated = UserResource(
-            id=existing.id,
-            username=user_update.username or existing.username,
-            email=user_update.email or existing.email,
-            role=user_update.role or existing.role,
-            is_active=user_update.is_active if user_update.is_active is not None else existing.is_active,
-            created_at=existing.created_at,
-            updated_at=datetime.now()
-        )
-
-        # Update the user in the database
-        result = self._data_access.update(id_, updated)
-
-        # Update the password if provided
         if user_update.password:
-            logger.debug(f"Updating user password", user_id=id_)
-            hashed_password = get_password_hash(user_update.password)
-            self._data_access.update(id_, result, hashed_password=hashed_password)
+            result = self._update_user_password(id_, result, user_update.password)
 
         logger.info(f"User updated successfully", user_id=id_, username=result.username)
         return result
@@ -130,12 +108,49 @@ class UserManager:
             raise AuthenticationException("User not found", expected_auth_type="password")
 
         user, hashed_password = result
-
-        # verify_password will raise AuthenticationException if password is invalid
-        verify_password(password, hashed_password)
+        self._verify_user_password(password, hashed_password)
 
         logger.info(f"User authenticated successfully", username=username, user_id=user.id)
         return user
+
+    def _get_existing_user(self, id_: str) -> UserResource:
+        existing = self._data_access.get(id_)
+        logger.debug(f"Found existing user", user_id=id_, username=existing.username)
+        return existing
+
+    def _check_username_email_conflicts(self, user_update: UserUpdate, existing: UserResource) -> None:
+        if user_update.username and user_update.username != existing.username:
+            if self._data_access.get_by_username(user_update.username):
+                from app.business_logic.exceptions import ConflictException
+                raise ConflictException("Username already exists", conflict_field="username", conflict_value=user_update.username)
+
+        if user_update.email and user_update.email != existing.email:
+            if self._data_access.get_by_email(user_update.email):
+                from app.business_logic.exceptions import ConflictException
+                raise ConflictException("Email already exists", conflict_field="email", conflict_value=user_update.email)
+
+    def _create_updated_user_resource(self, existing: UserResource, user_update: UserUpdate) -> UserResource:
+        return UserResource(
+            id=existing.id,
+            username=user_update.username or existing.username,
+            email=user_update.email or existing.email,
+            role=user_update.role or existing.role,
+            is_active=user_update.is_active if user_update.is_active is not None else existing.is_active,
+            created_at=existing.created_at,
+            updated_at=datetime.now()
+        )
+
+    def _update_user_in_database(self, id_: str, updated: UserResource) -> UserResource:
+        return self._data_access.update(id_, updated)
+
+    def _update_user_password(self, id_: str, user: UserResource, password: str) -> UserResource:
+        logger.debug(f"Updating user password", user_id=id_)
+        hashed_password = self._hash_password(password)
+        return self._data_access.update(id_, user, hashed_password=hashed_password)
+
+    def _verify_user_password(self, password: str, hashed_password: str) -> None:
+        """Verify that the provided password matches the hashed password."""
+        verify_password(password, hashed_password)
 
     def create_access_token(self, user: UserResource, expires_delta: Optional[timedelta] = None) -> Token:
         """Create an access token for a user."""

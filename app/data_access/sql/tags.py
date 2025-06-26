@@ -6,7 +6,7 @@ from sqlmodel import select
 from app.data_access.base.tags import TagsDataAccess
 from app.data_access.sql._core import SQLDataAccessCore
 from app.data_access.sql.models.tag import DBTag
-from app.models import TagResource
+from app.models.tag import TagResource
 
 
 class TagsSQLDataAccess(SQLDataAccessCore[TagResource, DBTag], TagsDataAccess):

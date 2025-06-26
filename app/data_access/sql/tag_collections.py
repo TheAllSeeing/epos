@@ -11,7 +11,7 @@ from app.models.tag_collection import TagCollectionResource
 
 class TagCollectionsSQLDataAccess(SQLDataAccessCore[TagCollectionResource, DBTagCollection], TagCollectionsDataAccess):
     def __init__(self, engine: Engine):
-        super().__init__(self, DBTagCollection, engine)
+        super().__init__(DBTagCollection, engine)
 
     def search(
         self,

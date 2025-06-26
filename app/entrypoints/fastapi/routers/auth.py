@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.business_logic.exceptions import AuthenticationException
 from app.business_logic.managers.user_manager import UserManager
 from app.models.auth import Token
 from app.models.user import UserCreate, UserResource
@@ -20,18 +21,8 @@ class AuthRouter(APIRouter):
 
     async def _login(self, form_data: OAuth2PasswordRequestForm = Depends()) -> Token:
         """Login and get an access token."""
-        try:
-            user = self._user_manager.authenticate(form_data.username, form_data.password)
-            return self._user_manager.create_access_token(user)
-        except Exception as e:
-            from app.business_logic.exceptions import AuthenticationException
-            if isinstance(e, AuthenticationException):
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Incorrect username or password",
-                    headers={"WWW-Authenticate": "Bearer"},
-                )
-            raise
+        user = self._user_manager.authenticate(form_data.username, form_data.password)
+        return self._user_manager.create_access_token(user)
 
     async def _register(self, user: UserCreate) -> UserResource:
         """Register a new user."""

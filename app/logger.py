@@ -9,28 +9,42 @@ def setup_logger():
     Configure loguru logger to write to stdout and a rotating file.
     The file will be rotated after 1 week or when it reaches 5GB.
     """
-    # Remove default handler
+    _remove_default_handler()
+    _add_stdout_handler()
+    log_dir = _create_log_directory()
+    _add_file_handler(log_dir)
+
+    return logger
+
+
+def _remove_default_handler():
+    """Remove the default logger handler."""
     logger.remove()
-    
-    # Add stdout handler with format
+
+
+def _add_stdout_handler():
+    """Add a handler to output logs to stdout."""
     logger.add(
         sys.stdout,
         format="<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>\n{extra}",
         level="DEBUG"
     )
-    
-    # Create log directory if it doesn't exist
+
+
+def _create_log_directory():
+    """Create the log directory if it doesn't exist."""
     log_dir = "/var/log/librarian"
     os.makedirs(log_dir, exist_ok=True)
-    
-    # Add file handler with rotation
+    return log_dir
+
+
+def _add_file_handler(log_dir):
+    """Add a file handler with rotation, retention, and compression."""
     logger.add(
         f"{log_dir}/librarian.log",
-        rotation="500 MB",    # Rotate when file reaches 5GB
-        retention=timedelta(days=7),  # Keep logs for 7 days
+        rotation="500 MB",
+        retention=timedelta(days=7),
         format="<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
         level="DEBUG",
-        compression="zip"   # Compress rotated logs
+        compression="zip"
     )
-    
-    return logger

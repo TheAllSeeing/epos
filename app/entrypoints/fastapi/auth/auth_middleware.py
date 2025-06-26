@@ -1,3 +1,5 @@
+from typing import Callable, Dict, Awaitable
+
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from jose import JWTError, jwt
@@ -9,11 +11,14 @@ from app.business_logic.managers.user_manager import UserManager
 from app.entrypoints.fastapi.auth.auth_service import SECRET_KEY, ALGORITHM
 
 AUTH_TYPE = 'Bearer'
+type ExceptionHandler[T: Exception] = Callable[[Request, T], Awaitable[JSONResponse]]
+type ExceptionHandlerMap[T: Exception] = Dict[type[T], ExceptionHandler[T]]
 
 class AuthMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, user_manager: UserManager):
+    def __init__(self, app, user_manager: UserManager, exception_handlers: ExceptionHandlerMap):
         super().__init__(app)
-        self.user_manager = user_manager
+        self._user_manager = user_manager
+        self._exception_handlers = exception_handlers
         self.public_paths = [
             "/auth/token",
             "/auth/register",
@@ -26,11 +31,17 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if self._is_public_path(request):
             return await call_next(request)
 
-        authorization = self._get_authorization_header(request)
-        token = self._extract_token(authorization)
-        username = self._validate_token(token, request)
-        user = self._get_and_validate_user(username)
-        self._store_user_in_request(request, user, username)
+        try:
+            authorization = self._get_authorization_header(request)
+            token = self._extract_token(authorization)
+            username = self._validate_token(token, request)
+            user = self._get_and_validate_user(username)
+            self._store_user_in_request(request, user, username)
+        except Exception as e:
+            for exception_type, handler in self._exception_handlers.items():
+                if isinstance(e, exception_type):
+                    return await handler(request, e)
+            raise e
 
         return await call_next(request)
 
@@ -72,7 +83,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
     def _get_and_validate_user(self, username: str):
         logger.debug(f"Getting user by username", username=username)
-        user_result = self.user_manager.get_by_username(username)
+        user_result = self._user_manager.get_by_username(username)
         if not user_result:
             raise AuthenticationException('User not found', expected_auth_type=AUTH_TYPE)
 

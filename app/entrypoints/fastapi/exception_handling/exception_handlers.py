@@ -8,9 +8,10 @@ from app.business_logic.exceptions import KnownException, ResourceNotFoundExcept
 
 # Map exception types to status codes
 exception_status_map = {
+    AuthenticationException: status.HTTP_401_UNAUTHORIZED,
+    UnauthorizedAccessException: status.HTTP_403_FORBIDDEN,
     ResourceNotFoundException: status.HTTP_404_NOT_FOUND,
     ConflictException: status.HTTP_409_CONFLICT,
-    UnauthorizedAccessException: status.HTTP_403_FORBIDDEN,
     KnownException: status.HTTP_500_INTERNAL_SERVER_ERROR
 }
 
@@ -19,7 +20,7 @@ async def handle_authentication_error(request: Request, exc: AuthenticationExcep
     return JSONResponse(
         status_code=status.HTTP_401_UNAUTHORIZED,
         content={
-            "detail": str(exc),
+            "detail": exc.message,
         },
         headers={"WWW-Authenticate": exc.expected_auth_type},
     )

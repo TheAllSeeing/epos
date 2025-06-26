@@ -8,6 +8,7 @@ from passlib.context import CryptContext
 from pydantic import ValidationError
 from loguru import logger
 
+from app.business_logic.exceptions import AuthenticationException
 from app.models.auth import TokenData
 
 # Configuration
@@ -15,34 +16,27 @@ SECRET_KEY = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7" 
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
-# Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-# OAuth2 scheme
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
+CRYPTOGRAPHY_CONTEXT = CryptContext(schemes=["bcrypt"], deprecated="auto")
+OAUTH2_SCHEME = OAuth2PasswordBearer(tokenUrl="auth/token")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a password against a hash."""
     logger.debug("Verifying password")
-    result = pwd_context.verify(plain_password, hashed_password)
+    result = CRYPTOGRAPHY_CONTEXT.verify(plain_password, hashed_password)
     if not result:
-        from app.business_logic.exceptions import AuthenticationException
-        raise AuthenticationException("Password verification failed", expected_auth_type="password")
+        raise AuthenticationException("Incorrect credentials", expected_auth_type="Bearer")
     logger.debug("Password verification successful")
     return True
 
 
 def get_password_hash(password: str) -> str:
-    """Hash a password."""
     logger.debug("Hashing password")
-    hashed = pwd_context.hash(password)
+    hashed = CRYPTOGRAPHY_CONTEXT.hash(password)
     logger.debug("Password hashed successfully")
     return hashed
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
-    """Create a JWT access token."""
     logger.debug("Creating access token", user=data.get("sub"))
     to_encode = data.copy()
     if expires_delta:
@@ -55,14 +49,10 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return encoded_jwt
 
 
-async def get_current_user(token: str = Depends(oauth2_scheme)) -> TokenData:
-    """Get the current user from the token."""
+async def get_current_user(token: str = Depends(OAUTH2_SCHEME)) -> TokenData:
     logger.debug("Getting current user from token")
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
+    credentials_exception = AuthenticationException("Could not validate credentials", expected_auth_type="Bearer")
+
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
