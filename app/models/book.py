@@ -7,6 +7,12 @@ from pydantic import BaseModel, Field, HttpUrl, model_validator
 from app.models.base_resource import BaseResource
 
 
+class BookStatus(str, Enum):
+    TO_READ = "to_read"
+    READING = "reading"
+    FINISHED = "finished"
+
+
 class Book(BaseModel):
     title: str
     cover_url: HttpUrl
@@ -44,9 +50,3 @@ class Book(BaseModel):
 
 class BookResource(BaseResource, Book):
     pass
-
-
-class BookStatus(str, Enum):
-    TO_READ = "to_read"
-    READING = "reading"
-    FINISHED = "finished"

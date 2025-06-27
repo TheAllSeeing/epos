@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from app.business_logic.managers.managers import Managers
 from app.entrypoints.fastapi.app import Librarian
 from app.entrypoints.fastapi.config import ServerConfig
+from app.models.metric import MetricType
 from tests.unit.business_logic.managers.mocks import (
     MockAuthorManager,
     MockBookManager,
@@ -12,6 +13,7 @@ from tests.unit.business_logic.managers.mocks import (
     MockUserManager,
     MockAuthManager,
 )
+from tests.unit.metrics.publisher import MockMetricPublisher
 
 
 @pytest.fixture
@@ -28,12 +30,19 @@ def mock_managers():
 
 
 @pytest.fixture
-def app(mock_managers):
-    """Create a FastAPI app with mock managers."""
+def mock_metric_publisher():
+    """Create a MockMetricPublisher for testing."""
+    return MockMetricPublisher()
+
+
+@pytest.fixture
+def app(mock_managers, mock_metric_publisher):
+    """Create a FastAPI app with mock managers and metric publisher."""
     return Librarian(
         managers=mock_managers,
         title="Test Librarian API",
         version="0.1.0",
+        metric_publisher=mock_metric_publisher,
     )
 
 
@@ -57,6 +66,31 @@ class TestApp:
         assert app is not None
         assert app.title == "Test Librarian API"
         assert app.version == "0.1.0"
+
+    def test_metrics_recording(self, client, mock_metric_publisher):
+        """Test that metrics are recorded for requests and responses."""
+        # Clear any existing metrics
+        mock_metric_publisher.clear()
+
+        # Make a request
+        response = client.get("/auth/token")
+
+        # Check that metrics were published
+        metrics = mock_metric_publisher.get_published_metrics()
+        assert len(metrics) >= 2  # At least one for request and one for response
+
+        # Check request metric
+        request_metrics = [m for m in metrics if m.type == MetricType.REQUEST]
+        assert len(request_metrics) >= 1
+        assert request_metrics[0].model_extra["method"] == "GET"
+        assert "/auth/token" in request_metrics[0].model_extra["url"]
+
+        # Check response metric
+        response_metrics = [m for m in metrics if m.type == MetricType.RESPONSE]
+        assert len(response_metrics) >= 1
+        assert response_metrics[0].model_extra["method"] == "GET"
+        assert "/auth/token" in response_metrics[0].model_extra["url"]
+        assert response_metrics[0].model_extra["status_code"] == response.status_code
 
     def test_auth_login(self, client):
         """Test the login endpoint."""

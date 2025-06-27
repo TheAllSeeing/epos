@@ -4,6 +4,11 @@ from enum import Enum
 from pydantic import BaseModel, ConfigDict
 
 
+class UserRole(str, Enum):
+    USER = "user"
+    ADMIN = "admin"
+
+
 class User(BaseModel):
     username: str
     email: str
@@ -42,8 +47,3 @@ class UserResource(UserAuthData):
     username: str
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class UserRole(str, Enum):
-    USER = "user"
-    ADMIN = "admin"
