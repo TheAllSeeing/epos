@@ -10,7 +10,7 @@ class UserTokenizer(ABC):
     """Port for creating and validating user tokens."""
 
     @abstractmethod
-    def create_token(self, user: UserResource, expires_delta: Optional[timedelta] = None) -> Token:
+    def create_token(self, user: UserResource, expires_delta: timedelta | None = None) -> Token:
         """
         Create a token for a user.
         

@@ -13,6 +13,8 @@ from tests.unit.business_logic.managers.mocks import (
     MockUserManager,
     MockAuthManager,
 )
+from tests.unit.book_providers import MockPublicBookProvider
+from app.business_logic.managers.public_book_manager import PublicBookManager
 from tests.unit.metrics.publisher import MockMetricPublisher
 
 
@@ -26,6 +28,7 @@ def mock_managers():
         tag_collections=MockTagCollectionManager(),
         users=MockUserManager(),
         auth=MockAuthManager(),
+        public_books=PublicBookManager(book_provider=MockPublicBookProvider()),
     )
 
 

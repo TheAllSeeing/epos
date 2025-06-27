@@ -4,7 +4,7 @@ from loguru import logger
 from dataclasses import asdict
 
 from app.business_logic.exceptions import KnownException, ResourceNotFoundException, ConflictException, \
-    UnauthorizedAccessException, AuthenticationException
+    UnauthorizedAccessException, AuthenticationException, ServiceUnavailableException, BadInputException
 
 # Map exception types to status codes
 exception_status_map = {
@@ -12,6 +12,8 @@ exception_status_map = {
     UnauthorizedAccessException: status.HTTP_403_FORBIDDEN,
     ResourceNotFoundException: status.HTTP_404_NOT_FOUND,
     ConflictException: status.HTTP_409_CONFLICT,
+    BadInputException: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    ServiceUnavailableException: status.HTTP_503_SERVICE_UNAVAILABLE,
     KnownException: status.HTTP_500_INTERNAL_SERVER_ERROR
 }
 

@@ -8,6 +8,7 @@ from app.entrypoints.fastapi.exception_handling.exception_handlers import known_
 from app.entrypoints.fastapi.logging.lifespan import log_app_lifecycle
 from app.entrypoints.fastapi.logging.log_middleware import RequestLoggingMiddleware
 from app.entrypoints.fastapi.routers.auth import AuthRouter, AuthRequirement
+from app.entrypoints.fastapi.routers.public_books import PublicBooksRouter
 from app.entrypoints.fastapi.routers.user_management import UsersManagementRouter
 from app.entrypoints.fastapi.routers.user_resources import UserResourcesRouter
 from app.entrypoints.fastapi.routers.users import UsersRouter
@@ -29,6 +30,8 @@ class Librarian(FastAPI):
                             dependencies=[AuthRequirement])
 
         self.include_router(AuthRouter(managers.users, managers.auth), prefix="/auth", tags=["Authentication"])
+        self.include_router(PublicBooksRouter(managers.public_books), prefix="/public_books", tags=["Public Books"],
+                            dependencies=[AuthRequirement])
         self.add_middleware(AuthMiddleware, auth_manager=managers.auth,
                             exception_handlers={AuthenticationException: handle_authentication_error,
                                                 KnownException: known_exception_handler})

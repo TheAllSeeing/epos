@@ -38,3 +38,10 @@ class AuthenticationException(KnownException):
 class UnauthorizedAccessException(KnownException):
     current_user: str
     target_user: str
+
+class BadInputException(KnownException):
+    pass
+
+class ServiceUnavailableException(KnownException):
+    service_name: str
+    timestamp: str

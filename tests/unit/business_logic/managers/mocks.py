@@ -482,7 +482,7 @@ class MockAuthManager(AuthManager):
 
         return self.users[user_id]
 
-    def create_access_token(self, user: UserResource, expires_delta: Optional[timedelta] = None) -> Token:
+    def create_access_token(self, user: UserResource, expires_delta: timedelta | None = None) -> Token:
         """Create an access token for a user."""
         expiration = int((datetime.now() + (expires_delta or timedelta(minutes=30))).timestamp())
 

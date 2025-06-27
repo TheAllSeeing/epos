@@ -23,12 +23,12 @@ class UsersDataAccess(ABC):
         ...
 
     @abstractmethod
-    def get_by_username(self, username: str) -> Optional[UserResource]:
+    def get_by_username(self, username: str) -> UserResource | None:
         """Get a user by username."""
         ...
 
     @abstractmethod
-    def get_by_email(self, email: str) -> Optional[UserResource]:
+    def get_by_email(self, email: str) -> UserResource | None:
         """Get a user by email."""
         ...
 

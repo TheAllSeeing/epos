@@ -19,7 +19,7 @@ class JwtUserTokenizer(UserTokenizer):
         self._algorithm = algorithm
         self._access_token_expire_minutes = access_token_expire_minutes
 
-    def create_token(self, user: UserResource, expires_delta: Optional[timedelta] = None) -> Token:
+    def create_token(self, user: UserResource, expires_delta: timedelta | None = None) -> Token:
         """Create a JWT token for a user."""
         logger.debug("Creating access token for user", username=user.username, user_id=user.id)
         

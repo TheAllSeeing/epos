@@ -23,7 +23,7 @@ class AuthManager:
         logger.info("User authenticated in AuthManager", username=username, user_id=user.id)
         return user
 
-    def create_access_token(self, user: UserResource, expires_delta: Optional[timedelta] = None) -> Token:
+    def create_access_token(self, user: UserResource, expires_delta: timedelta | None = None) -> Token:
         """Create an access token for a user."""
         logger.debug("Creating access token in AuthManager", username=user.username, user_id=user.id)
         token = self._tokenizer.create_token(user, expires_delta)

@@ -6,10 +6,12 @@ from sqlmodel import SQLModel
 
 import app.entrypoints.fastapi.run
 from app import entrypoints
+from app.book_providers.google_api_book_provider import GoogleApiBookProvider
 from app.business_logic.managers.auth_manager import AuthManager
 from app.business_logic.managers.author_manager import AuthorManager
 from app.business_logic.managers.book_manager import BookManager
 from app.business_logic.managers.managers import Managers
+from app.business_logic.managers.public_book_manager import PublicBookManager
 from app.business_logic.managers.tag_collection_manager import TagCollectionManager
 from app.business_logic.managers.tag_manager import TagManager
 from app.business_logic.managers.user_manager import UserManager
@@ -39,13 +41,17 @@ def create_managers(db_url: str | None = None) -> Managers:
         access_token_expire_minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
+    # Create book providers
+    google_book_provider = GoogleApiBookProvider()
+
     return Managers(
         books=BookManager(data_access=data_access.books),
         authors=AuthorManager(data_access=data_access.authors),
         tags=TagManager(data_access=data_access.tags),
         tag_collections=TagCollectionManager(data_access=data_access.tag_collections),
         users=UserManager(data_access=data_access.users, authenticator=user_authenticator),
-        auth=AuthManager(authenticator=user_authenticator, tokenizer=user_tokenizer)
+        auth=AuthManager(authenticator=user_authenticator, tokenizer=user_tokenizer),
+        public_books=PublicBookManager(book_provider=google_book_provider)
     )
 
 

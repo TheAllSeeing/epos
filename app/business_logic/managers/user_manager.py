@@ -58,7 +58,7 @@ class UserManager:
         logger.info(f"Retrieved user by ID", user_id=id_, username=user.username)
         return user
 
-    def get_by_username(self, username: str) -> Optional[UserResource]:
+    def get_by_username(self, username: str) -> UserResource | None:
         """Get a user by username."""
         logger.debug(f"Getting user by username", username=username)
         result = self._data_access.get_by_username(username)

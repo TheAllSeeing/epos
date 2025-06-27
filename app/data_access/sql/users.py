@@ -67,7 +67,7 @@ class UsersSQLDataAccess(UsersDataAccess):
                 raise ResourceNotFoundException("User not found", ref=id_)
             return self._build_resource_from_db(db_user)
 
-    def get_by_username(self, username: str) -> Optional[tuple[UserResource, str]]:
+    def get_by_username(self, username: str) -> tuple[UserResource, str] | None:
         """Get a user by username and return the user resource and hashed password."""
         with self._session() as session:
             statement = select(DBUser).where(DBUser.username == username)
@@ -76,7 +76,7 @@ class UsersSQLDataAccess(UsersDataAccess):
                 return None
             return self._build_resource_from_db(result), result.hashed_password
 
-    def get_by_email(self, email: str) -> Optional[UserResource]:
+    def get_by_email(self, email: str) -> UserResource | None:
         """Get a user by email."""
         with self._session() as session:
             statement = select(DBUser).where(DBUser.email == email)
