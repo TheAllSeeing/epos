@@ -43,7 +43,7 @@ class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](Cr
             if updated_db_instance in session.new:
                 raise ResourceNotFoundException('Tried to update a non-existing resource.', ref=id_)
             session.commit()
-            session.refresh(db_value)
+            session.refresh(updated_db_instance)
             logger.info(f"Updated resource of type {self._model.__name__}", user_id=user_id, resource_id=id_, resource_type=self._model.__name__)
             return self._build_resource_from_db(updated_db_instance)
 
@@ -64,9 +64,8 @@ class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](Cr
             obj = session.exec(self._build_id_query(user_id, id_)).first()
             obj.is_deleted = True
             session.commit()
-            session.refresh(obj)
             logger.info(f"Marked resource as deleted of type {self._model.__name__}", user_id=user_id, resource_id=id_, resource_type=self._model.__name__)
-        return self._build_resource_from_db(obj)
+            return self._build_resource_from_db(obj)
 
     def _build_id_query(self, user_id: str, id_: str) -> Select[TDBResource]:
         return (select(self._model)
@@ -80,9 +79,6 @@ class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](Cr
         session = Session(self._engine)
         try:
             yield session
-        except Exception as e:
-            logger.error(f"Error in database session: {str(e)}", error=str(e), model=self._model.__name__)
-            raise
         finally:
             logger.debug(f"Closing database session for {self._model.__name__}")
             session.close()

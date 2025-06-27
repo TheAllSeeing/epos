@@ -44,7 +44,7 @@ class TagCollectionsSQLDataAccess(SQLDataAccessCore[TagCollectionResource, DBTag
 
     def _build_db_instance_from_resource(self, user_id: str, resource: TagCollectionResource) -> DBTagCollection:
         return DBTagCollection(
-            id_=resource.id_,
+            id=resource.id_,
             user_id=user_id,
             name=resource.name,
             color=resource.color,

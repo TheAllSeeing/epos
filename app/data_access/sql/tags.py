@@ -46,7 +46,7 @@ class TagsSQLDataAccess(SQLDataAccessCore[TagResource, DBTag], TagsDataAccess):
 
     def _build_db_instance_from_resource(self, user_id: str, resource: TagResource) -> DBTag:
         return DBTag(
-            id_=resource.id_,
+            id=resource.id_,
             user_id=user_id,
             name=resource.name,
             collection_id=resource.collection_id,

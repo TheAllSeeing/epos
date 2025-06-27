@@ -24,7 +24,7 @@ class TagCollectionManager:
         existing = self._data_access.get(user_id, id_)
         resource = TagCollectionResource(
             **collection.model_dump(),
-            id=existing.id,
+            id=existing.id_,
             created_at=existing.created_at,
             updated_at=datetime.now(),
             is_deleted=existing.is_deleted

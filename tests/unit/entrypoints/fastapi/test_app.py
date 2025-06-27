@@ -1,0 +1,331 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.business_logic.managers.managers import Managers
+from app.entrypoints.fastapi.app import Librarian
+from app.entrypoints.fastapi.config import ServerConfig
+from tests.unit.business_logic.managers.mocks import (
+    MockAuthorManager,
+    MockBookManager,
+    MockTagManager,
+    MockTagCollectionManager,
+    MockUserManager,
+    MockAuthManager,
+)
+
+
+@pytest.fixture
+def mock_managers():
+    """Create a Managers instance with mock managers."""
+    return Managers(
+        authors=MockAuthorManager(),
+        books=MockBookManager(),
+        tags=MockTagManager(),
+        tag_collections=MockTagCollectionManager(),
+        users=MockUserManager(),
+        auth=MockAuthManager(),
+    )
+
+
+@pytest.fixture
+def app(mock_managers):
+    """Create a FastAPI app with mock managers."""
+    return Librarian(
+        managers=mock_managers,
+        title="Test Librarian API",
+        version="0.1.0",
+    )
+
+
+@pytest.fixture
+def client(app):
+    """Create a TestClient for the FastAPI app."""
+    return TestClient(app)
+
+
+@pytest.fixture
+def auth_headers():
+    """Create authentication headers with a test token."""
+    return {"Authorization": "Bearer test-token"}
+
+
+class TestApp:
+    """Tests for the FastAPI app."""
+
+    def test_app_creation(self, app):
+        """Test that the app can be created with mock managers."""
+        assert app is not None
+        assert app.title == "Test Librarian API"
+        assert app.version == "0.1.0"
+
+    def test_auth_login(self, client):
+        """Test the login endpoint."""
+        response = client.post(
+            "/auth/token",
+            data={"username": "testuser", "password": "password"},
+        )
+        assert response.status_code == 200
+        assert "access_token" in response.json()
+        assert response.json()["token_type"] == "bearer"
+
+    def test_auth_register(self, client):
+        """Test the register endpoint."""
+        response = client.post(
+            "/auth/register",
+            json={
+                "username": "newuser",
+                "email": "newuser@example.com",
+                "password": "password",
+            },
+        )
+        assert response.status_code == 200
+        assert "id" in response.json()
+        assert response.json()["username"] == "newuser"
+        assert response.json()["email"] == "newuser@example.com"
+
+    def test_protected_endpoint_with_auth(self, client, auth_headers):
+        """Test a protected endpoint with authentication."""
+        response = client.get("/users/test-user-id/books", headers=auth_headers)
+        assert response.status_code == 200
+
+    def test_protected_endpoint_without_auth(self, client):
+        """Test a protected endpoint without authentication."""
+        response = client.get("/users/test-user-id/books")
+        assert response.status_code == 401
+        assert "detail" in response.json()
+        assert "Authorization header not found" in response.json()["detail"]
+
+    def test_books_crud(self, client, auth_headers):
+        """Test CRUD operations for books."""
+        # Create a book
+        book_data = {
+            "title": "Test Book",
+            "status": "reading",
+            "cover_url": "https://example.com/cover.jpg",
+            "page_count": 200,
+        }
+        response = client.post(
+            "/users/test-user-id/books",
+            json=book_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        book_id = response.json()["id"]
+        assert response.json()["title"] == book_data["title"]
+
+        # Get the book
+        response = client.get(
+            f"/users/test-user-id/books/{book_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == book_id
+        assert response.json()["title"] == book_data["title"]
+
+        # Update the book
+        updated_book_data = {
+            "title": "Updated Test Book",
+            "status": "finished",
+            "cover_url": "https://example.com/updated-cover.jpg",
+            "page_count": 300,
+        }
+        response = client.put(
+            f"/users/test-user-id/books/{book_id}",
+            json=updated_book_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == book_id
+        assert response.json()["title"] == updated_book_data["title"]
+        assert response.json()["status"] == updated_book_data["status"]
+
+        # Delete the book
+        response = client.delete(
+            f"/users/test-user-id/books/{book_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == book_id
+        assert response.json()["is_deleted"] is True
+
+    def test_nonexistent_resource(self, client, auth_headers):
+        """Test getting a non-existent resource."""
+        response = client.get(
+            "/users/test-user-id/books/nonexistent-id",
+            headers=auth_headers,
+        )
+        assert response.status_code == 404
+        assert "detail" in response.json()
+        assert "Resource not found" in response.json()["detail"]
+
+    def test_validation_error(self, client, auth_headers):
+        """Test validation error for invalid input."""
+        # Missing required fields
+        book_data = {
+            "title": "Test Book",
+            # Missing status, cover_url, and page_count
+        }
+        response = client.post(
+            "/users/test-user-id/books",
+            json=book_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 422
+        assert "detail" in response.json()
+
+    def test_unauthorized_access(self, client, auth_headers):
+        """Test unauthorized access to another user's resources."""
+        # Try to access another user's resources
+        response = client.get(
+            "/users/another-user-id/books",
+            headers=auth_headers,
+        )
+        assert response.status_code == 403
+        assert "detail" in response.json()
+        assert "You may not view resource that you do not own" in response.json()["detail"]
+
+    def test_authors_crud(self, client, auth_headers):
+        """Test CRUD operations for authors."""
+        # Create an author
+        author_data = {
+            "name": "Test Author",
+        }
+        response = client.post(
+            "/users/test-user-id/authors",
+            json=author_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        author_id = response.json()["id"]
+        assert response.json()["name"] == author_data["name"]
+
+        # Get the author
+        response = client.get(
+            f"/users/test-user-id/authors/{author_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == author_id
+        assert response.json()["name"] == author_data["name"]
+
+        # Update the author
+        updated_author_data = {
+            "name": "Updated Test Author",
+        }
+        response = client.put(
+            f"/users/test-user-id/authors/{author_id}",
+            json=updated_author_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == author_id
+        assert response.json()["name"] == updated_author_data["name"]
+
+        # Delete the author
+        response = client.delete(
+            f"/users/test-user-id/authors/{author_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == author_id
+        assert response.json()["is_deleted"] is True
+
+    def test_tags_crud(self, client, auth_headers):
+        """Test CRUD operations for tags."""
+        # Create a tag
+        tag_data = {
+            "name": "Test Tag",
+            "collection_id": None,
+        }
+        response = client.post(
+            "/users/test-user-id/tags",
+            json=tag_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        tag_id = response.json()["id"]
+        assert response.json()["name"] == tag_data["name"]
+
+        # Get the tag
+        response = client.get(
+            f"/users/test-user-id/tags/{tag_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == tag_id
+        assert response.json()["name"] == tag_data["name"]
+
+        # Update the tag
+        updated_tag_data = {
+            "name": "Updated Test Tag",
+            "collection_id": 1,
+        }
+        response = client.put(
+            f"/users/test-user-id/tags/{tag_id}",
+            json=updated_tag_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == tag_id
+        assert response.json()["name"] == updated_tag_data["name"]
+        assert response.json()["collection_id"] == updated_tag_data["collection_id"]
+
+        # Delete the tag
+        response = client.delete(
+            f"/users/test-user-id/tags/{tag_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == tag_id
+        assert response.json()["is_deleted"] is True
+
+    def test_tag_collections_crud(self, client, auth_headers):
+        """Test CRUD operations for tag collections."""
+        # Create a tag collection
+        collection_data = {
+            "name": "Test Collection",
+            "color": "#FF5733",
+        }
+        response = client.post(
+            "/users/test-user-id/tag_collections",
+            json=collection_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        collection_id = response.json()["id"]
+        assert response.json()["name"] == collection_data["name"]
+        assert response.json()["color"] == collection_data["color"]
+
+        # Get the tag collection
+        response = client.get(
+            f"/users/test-user-id/tag_collections/{collection_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == collection_id
+        assert response.json()["name"] == collection_data["name"]
+        assert response.json()["color"] == collection_data["color"]
+
+        # Update the tag collection
+        updated_collection_data = {
+            "name": "Updated Test Collection",
+            "color": "#33FF57",
+        }
+        response = client.put(
+            f"/users/test-user-id/tag_collections/{collection_id}",
+            json=updated_collection_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == collection_id
+        assert response.json()["name"] == updated_collection_data["name"]
+        assert response.json()["color"] == updated_collection_data["color"]
+
+        # Delete the tag collection
+        response = client.delete(
+            f"/users/test-user-id/tag_collections/{collection_id}",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["id"] == collection_id
+        assert response.json()["is_deleted"] is True

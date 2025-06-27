@@ -26,7 +26,7 @@ class BookManager:
         existing = self._data_access.get(user_id, id_)
         resource = BookResource(
             **book.model_dump(),
-            id=existing.id,
+            id=existing.id_,
             created_at=existing.created_at,
             updated_at=datetime.now(),
             is_deleted=existing.is_deleted
@@ -44,7 +44,7 @@ class BookManager:
     ) -> Sequence[BookResource]:
         return self._data_access.search(include_deleted=include_deleted, title=title, status=status)
 
-    def add_chapter(self, user_id: str, book_id: str, chapter: Chapter) -> Sequence[ChapterResource]:
+    def add_chapter(self, user_id: str, book_id: str, chapter: Chapter) -> ChapterResource:
         book = self.get(user_id, book_id)
         existing_chapters = self._data_access.get_chapters(user_id, book_id)
         
@@ -63,6 +63,7 @@ class BookManager:
 
         chapter_resource = ChapterResource(
             **chapter.model_dump(),
+            id=str(uuid4()),
             created_at=datetime.now(),
             updated_at=datetime.now(),
             is_deleted=False

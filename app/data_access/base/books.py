@@ -34,7 +34,7 @@ class BooksDataAccess(CrudDataAccess[BookResource]):
     def add_chapter(self,
                     user_id: str,
                     book_id: str,
-                    chapter: ChapterResource) -> Sequence[ChapterResource]:
+                    chapter: ChapterResource) -> ChapterResource:
         ...
 
     def remove_chapter(

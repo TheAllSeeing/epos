@@ -15,4 +15,6 @@
 - Use google-style docstrings
 - Do not use `__init__.py` files, and always use absolute imports.
 - Lower level functions and private functions should be written below higher level and public functions
+- Add any new tests needed for new code before you finish
+- Ensure all unit tests pass before finishing
 - Add a commit when you finish a run
