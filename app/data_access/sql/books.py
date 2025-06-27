@@ -8,9 +8,8 @@ from app.data_access.sql.models.book import DBBook
 from app.data_access.base.books import BooksDataAccess
 from app.business_logic.exceptions import ConflictException
 from app.data_access.sql.models.chapter import DBChapter
-from app.models.book import BookResource
-from app.models.chapter import ChapterResource
-from app.models.enums import BookStatus, ChapterSection
+from app.models.book import BookResource, BookStatus
+from app.models.chapter import ChapterResource, ChapterSection
 
 
 class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAccess):

@@ -15,8 +15,7 @@ from app.business_logic.managers.user_manager import UserManager
 from app.models.auth import TokenData, Token
 from app.models.author import Author, AuthorResource
 from app.models.book import Book, BookResource, BookStatus
-from app.models.chapter import Chapter, ChapterResource
-from app.models.enums import ChapterSection
+from app.models.chapter import Chapter, ChapterResource, ChapterSection
 from app.models.tag import Tag, TagResource
 from app.models.tag_collection import TagCollection, TagCollectionResource
 from app.models.user import UserAuthData, User, UserRole, UserCreationRequest, UserUpdateRequest, UserResource

@@ -4,9 +4,8 @@ from abc import abstractmethod
 from typing import Sequence
 
 from app.data_access.base.base_crud import CrudDataAccess
-from app.models.book import BookResource
+from app.models.book import BookResource, BookStatus
 from app.models.chapter import ChapterResource
-from app.models.enums import BookStatus
 
 
 class BooksDataAccess(CrudDataAccess[BookResource]):

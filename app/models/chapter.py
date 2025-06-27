@@ -1,7 +1,8 @@
+from enum import Enum
+
 from pydantic import BaseModel, PositiveInt
 
 from app.models.base_resource import BaseResource
-from app.models.enums import ChapterSection
 
 
 class Chapter(BaseModel):
@@ -12,3 +13,9 @@ class Chapter(BaseModel):
 
 class ChapterResource(BaseResource, Chapter):
     pass
+
+
+class ChapterSection(str, Enum):
+    FRONTMATTER = "frontmatter"
+    MAINMATTER = "mainmatter"
+    BACKMATTER = "backmatter"

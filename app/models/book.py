@@ -1,10 +1,10 @@
 from datetime import datetime
+from enum import Enum
 from typing import List
 
 from pydantic import BaseModel, Field, HttpUrl, model_validator
 
 from app.models.base_resource import BaseResource
-from app.models.enums import BookStatus
 
 
 class Book(BaseModel):
@@ -44,3 +44,9 @@ class Book(BaseModel):
 
 class BookResource(BaseResource, Book):
     pass
+
+
+class BookStatus(str, Enum):
+    TO_READ = "to_read"
+    READING = "reading"
+    FINISHED = "finished"

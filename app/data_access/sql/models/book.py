@@ -9,7 +9,7 @@ from app.data_access.sql.models.author import DBAuthor
 from app.data_access.sql.models.base_resource import DBBaseResource
 from app.data_access.sql.models.http_url import SqlHttpUrl
 from app.data_access.sql.models.tag import DBTag
-from app.models.enums import BookStatus
+from app.models.book import BookStatus
 
 
 class BookAuthorsLink(SQLModel, table=True):

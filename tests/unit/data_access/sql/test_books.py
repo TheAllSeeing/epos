@@ -4,9 +4,8 @@ from uuid import uuid4
 
 from app.data_access.sql.books import BooksSQLDataAccess
 from app.models.book import BookResource, BookStatus
-from app.models.chapter import ChapterResource
+from app.models.chapter import ChapterResource, ChapterSection
 from app.business_logic.exceptions import ResourceNotFoundException
-from app.models.enums import ChapterSection
 
 
 @pytest.fixture

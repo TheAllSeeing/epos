@@ -4,8 +4,7 @@ from uuid import uuid4
 
 from app.data_access.base.books import BooksDataAccess
 from app.models.book import BookResource, Book
-from app.models.chapter import Chapter, ChapterResource
-from app.models.enums import ChapterSection
+from app.models.chapter import Chapter, ChapterResource, ChapterSection
 
 
 class BookManager:

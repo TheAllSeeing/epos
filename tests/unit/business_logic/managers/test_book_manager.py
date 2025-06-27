@@ -7,9 +7,8 @@ from pydantic import UUID4
 
 from app.business_logic.managers.book_manager import BookManager
 from app.models.book import Book, BookResource, BookStatus
-from app.models.chapter import Chapter, ChapterResource
+from app.models.chapter import Chapter, ChapterResource, ChapterSection
 from app.business_logic.exceptions import ResourceNotFoundException
-from app.models.enums import ChapterSection
 from tests.unit.data_access.mocks import MockBooksDataAccess
 
 

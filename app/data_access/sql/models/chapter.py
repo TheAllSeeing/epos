@@ -1,7 +1,7 @@
 from sqlmodel import Field
 
 from app.data_access.sql.models.base_resource import DBBaseResource
-from app.models.enums import ChapterSection
+from app.models.chapter import ChapterSection
 
 
 class DBChapter(DBBaseResource, table=True):

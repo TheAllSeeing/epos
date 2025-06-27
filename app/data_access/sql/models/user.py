@@ -2,7 +2,7 @@ from datetime import datetime
 
 from sqlmodel import Field, SQLModel
 
-from app.models.enums import UserRole
+from app.models.user import UserRole
 
 
 class DBUser(SQLModel, table=True):

@@ -1,8 +1,7 @@
 from datetime import datetime
+from enum import Enum
 
 from pydantic import BaseModel, ConfigDict
-
-from app.models.enums import UserRole
 
 
 class User(BaseModel):
@@ -43,3 +42,8 @@ class UserResource(UserAuthData):
     username: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserRole(str, Enum):
+    USER = "user"
+    ADMIN = "admin"
