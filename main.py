@@ -6,7 +6,7 @@ from sqlmodel import SQLModel, create_engine
 
 import app.entrypoints.fastapi.run
 from app import entrypoints
-from app.ports.auth.security_provider.stack_auth_security_provider import StackAuthSecurityProvider
+from app.ports.security_provider import StackAuthSecurityProvider
 from app.ports.book_providers.google_api_book_provider import GoogleApiBookProvider
 from app.business_logic.managers.author_manager import AuthorManager
 from app.business_logic.managers.book_manager import BookManager
@@ -19,8 +19,8 @@ from app.ports.data_access.sql import SqlDataAccess
 from app.ports.data_access.stack_auth.stackauth_users_data_access import StackAuthUsersDataAccess
 from app.entrypoints.fastapi.config import ServerConfig
 from app.logger import setup_logger
-from app.stack_auth_client.client import StackAuthClient
-from app.stack_auth_client.config import StackAuthConfig
+from app.utils.stack_auth_client.client import StackAuthClient
+from app.utils.stack_auth_client.config import StackAuthConfig
 
 SECRET_KEY = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"  # Change this in production!
 ALGORITHM = "HS256"

@@ -1,11 +1,7 @@
 from datetime import datetime
-from typing import Callable
-
-from fastapi.params import Security, Depends
-from fastapi.security import APIKeyHeader
 
 from app.entrypoints.fastapi.security_handler.security_provider.security_provider import SecurityProvider
-from app.stack_auth_client.client import StackAuthClient
+from app.utils.stack_auth_client.client import StackAuthClient
 from app.models.user import UserResource, UserRole
 
 
