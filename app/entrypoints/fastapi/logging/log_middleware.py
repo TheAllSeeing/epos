@@ -4,7 +4,7 @@ import uuid
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
-from app.metrics.publisher.metric_publisher import MetricPublisher
+from app.ports.metrics.publisher.metric_publisher import MetricPublisher
 from app.models.metric import Metric, MetricType
 
 

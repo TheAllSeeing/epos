@@ -1,7 +1,7 @@
 from loguru import logger
 
 from app.models.metric import Metric, MetricType
-from app.metrics.publisher.metric_publisher import MetricPublisher
+from app.ports.metrics.publisher.metric_publisher import MetricPublisher
 
 
 LEVEL_MAPPING = {

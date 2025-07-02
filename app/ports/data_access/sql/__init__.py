@@ -16,4 +16,3 @@ class SqlDataAccess:
         self.authors = AuthorsSQLDataAccess(engine)
         self.tag_collections = TagCollectionsSQLDataAccess(engine)
         self.tags = TagsSQLDataAccess(engine)
-        self.users = UsersSQLDataAccess(engine)

@@ -4,7 +4,7 @@
 from abc import abstractmethod
 from typing import Sequence
 
-from app.data_access.base.base_crud import CrudDataAccess
+from app.ports.data_access.base.base_crud import CrudDataAccess
 from app.models.tag_collection import TagCollectionResource
 
 

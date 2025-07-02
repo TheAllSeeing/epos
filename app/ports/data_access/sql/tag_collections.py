@@ -3,9 +3,9 @@ from typing import Sequence
 from sqlalchemy.engine import Engine
 from sqlmodel import select
 
-from app.data_access.sql.models.tag_collection import DBTagCollection
-from app.data_access.sql._core import SQLDataAccessCore
-from app.data_access.base.tag_collections import TagCollectionsDataAccess
+from app.ports.data_access.sql.models.tag_collection import DBTagCollection
+from app.ports.data_access.sql._core import SQLDataAccessCore
+from app.ports.data_access.base.tag_collections import TagCollectionsDataAccess
 from app.models.tag_collection import TagCollectionResource
 
 

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from app.entrypoints.fastapi.security_handler.security_provider.security_provider import SecurityProvider
+from app.ports.security_provider.security_provider import SecurityProvider
 from app.utils.stack_auth_client.client import StackAuthClient
 from app.models.user import UserResource, UserRole
 
@@ -9,7 +9,7 @@ class StackAuthSecurityProvider(SecurityProvider):
     def __init__(self, stack_auth_client: StackAuthClient):
         self._stack_auth_client = stack_auth_client
 
-    def get_current_user(self, access_token: str) -> UserResource:
+    def validate_auth(self, access_token: str) -> UserResource:
         stack_auth_user = self._stack_auth_client.get_self(access_token)
         return UserResource(
             id=stack_auth_user.id,

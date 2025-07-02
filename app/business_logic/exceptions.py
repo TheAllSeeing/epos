@@ -6,7 +6,7 @@ from typing import dataclass_transform
 from pydantic import JsonValue
 
 
-@dataclass
+@dataclass(kw_only=True)
 @dataclass_transform()
 class KnownException(Exception):
     message: str
@@ -19,7 +19,7 @@ class KnownException(Exception):
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        dataclass(cls)
+        dataclass(kw_only=True)(cls)
 
     def __str__(self):
         return self.message + '\n' + json.dumps(self.extra_info, indent=4)

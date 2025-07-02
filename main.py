@@ -1,12 +1,12 @@
 
 
 from loguru import logger
-from passlib.context import CryptContext
 from sqlmodel import SQLModel, create_engine
 
 import app.entrypoints.fastapi.run
 from app import entrypoints
-from app.ports.security_provider import StackAuthSecurityProvider
+from app.config import Config
+from app.ports.security_provider.stack_auth_security_provider import StackAuthSecurityProvider
 from app.ports.book_providers.google_api_book_provider import GoogleApiBookProvider
 from app.business_logic.managers.author_manager import AuthorManager
 from app.business_logic.managers.book_manager import BookManager
@@ -27,15 +27,13 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 
-def _create_managers(db_url: str | None = None) -> Managers:
+def _create_managers(config: Config) -> Managers:
 
-    db_url = db_url or "sqlite:///./books.db"
-    engine = create_engine(db_url, echo=False)
+    engine = create_engine(config.sql.connection_string, echo=False)
     SQLModel.metadata.create_all(engine)
 
-    password_crypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-    data_access = SqlDataAccess(engine, password_crypt_context)
-    stack_auth_client = StackAuthClient(StackAuthConfig())
+    data_access = SqlDataAccess(engine)
+    stack_auth_client = StackAuthClient(config.stack_auth)
     users_data_access = StackAuthUsersDataAccess(stack_auth_client)
     google_book_provider = GoogleApiBookProvider()
 
@@ -51,11 +49,12 @@ def _create_managers(db_url: str | None = None) -> Managers:
 
 if __name__ == "__main__":
     setup_logger()
+    config = Config()
 
     logger.debug("Starting Librarian API application")
     entrypoints.fastapi.run.run(
-        managers=_create_managers(),
-        server_config=ServerConfig(title="Librarian API", host="127.0.0.1", port=8000),
+        managers=_create_managers(config),
+        server_config=config.server,
         version="0.1.0"
     )
     logger.info("Librarian API application shutdown")

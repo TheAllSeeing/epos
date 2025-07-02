@@ -1,6 +1,6 @@
 from typing import List
 
-from app.metrics.publisher.metric_publisher import MetricPublisher
+from app.ports.metrics.publisher.metric_publisher import MetricPublisher
 from app.models.metric import Metric
 
 

@@ -5,9 +5,7 @@ from loguru import logger
 from app.business_logic.managers.managers import Managers
 from app.entrypoints.fastapi.app import Librarian
 from app.entrypoints.fastapi.config import ServerConfig
-from app.stack_auth_client.config import StackAuthConfig
-from app.entrypoints.fastapi.security_handler.security_provider.stack_auth_security_provider import StackAuthSecurityProvider
-from app.metrics.publisher import LoguruMetricPublisher
+from app.ports.metrics.publisher import LoguruMetricPublisher
 
 AUTH_HEADER_NAME = 'Authorization'
 

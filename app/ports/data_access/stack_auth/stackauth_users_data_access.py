@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import Sequence
 
-from app.data_access.base.users import UsersDataAccess
+from app.ports.data_access.base.users import UsersDataAccess
 from app.models.user import UserResource, UserUpdateRequest, UserCreationRequest
-from app.stack_auth_client.client import StackAuthClient
-from app.stack_auth_client.models import StackAuthUser, StackAuthUserCreationRequest
+from app.utils.stack_auth_client.client import StackAuthClient
+from app.utils.stack_auth_client.models import StackAuthUser, StackAuthUserCreationRequest
 
 
 class StackAuthUsersDataAccess(UsersDataAccess):

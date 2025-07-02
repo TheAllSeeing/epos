@@ -7,8 +7,8 @@ from pydantic import JsonValue, ValidationError, BaseModel, TypeAdapter
 from requests import session
 
 from app.business_logic.exceptions import ServiceUnavailableException, ProcessingError, ResourceNotFoundException
-from app.stack_auth_client.config import StackAuthConfig
-from app.stack_auth_client.models import StackAuthRequestHeaders, AuthenticationAccessType, StackAuthUser, \
+from app.utils.stack_auth_client.config import StackAuthConfig
+from app.utils.stack_auth_client.models import StackAuthRequestHeaders, AuthenticationAccessType, StackAuthUser, \
     StackAuthAuthenticationHeaders, StackAuthUserUpdateRequest, StackAuthUserDeletionResponse
 
 class StackAuthClientException(ProcessingError):
@@ -16,9 +16,9 @@ class StackAuthClientException(ProcessingError):
     stack_auth_message: str
 
 class StackAuthServerException(ServiceUnavailableException):
-    service_name: Literal['Stack Auth'] = 'Stack Auth'
-    status_code: int = field()
-    stack_auth_message: str = field()
+    status_code: int
+    stack_auth_message: str
+    service_name: Literal['Stack Auth'] = field(default_factory=lambda: 'Stack Auth')
 
 
 USERS_ENDPOINT = '/api/v1/users'
@@ -93,7 +93,7 @@ class StackAuthClient:
                 headers=headers.model_dump(mode='json', exclude_unset=True) if headers else None,
                 json=body.model_dump(mode='json') if body else None,
                 params={k: v for k, v in query_params if v},
-                timeout=self._config.requests_timeout
+                timeout=self._config.requests_timeout.total_seconds()
             )
         except requests.exceptions.RequestException as e:
             raise StackAuthServerException('Failed to make Stack auth request') from e

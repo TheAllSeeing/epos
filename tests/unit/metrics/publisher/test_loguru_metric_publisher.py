@@ -2,10 +2,9 @@ import io
 import json
 
 import pytest
-import sys
 from loguru import logger
 
-from app.metrics.publisher.loguru_metric_publisher import LoguruMetricPublisher
+from app.ports.metrics.publisher.loguru_metric_publisher import LoguruMetricPublisher
 from app.models.metric import Metric, MetricType
 
 

@@ -2,7 +2,7 @@ import pytest
 from datetime import datetime
 from uuid import uuid4
 
-from app.data_access.sql.tag_collections import TagCollectionsSQLDataAccess
+from app.ports.data_access.sql import TagCollectionsSQLDataAccess
 from app.models.tag_collection import TagCollectionResource
 from app.business_logic.exceptions import ResourceNotFoundException
 

@@ -3,7 +3,7 @@
 from abc import abstractmethod
 from typing import Sequence
 
-from app.data_access.base.base_crud import CrudDataAccess
+from app.ports.data_access.base.base_crud import CrudDataAccess
 from app.models.book import BookResource, BookStatus
 from app.models.chapter import ChapterResource
 

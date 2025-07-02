@@ -5,10 +5,10 @@ from uuid import uuid4
 from pydantic import HttpUrl, field_serializer
 from sqlmodel import Field, SQLModel, Relationship
 
-from app.data_access.sql.models.author import DBAuthor
-from app.data_access.sql.models.base_resource import DBBaseResource
-from app.data_access.sql.models.http_url import SqlHttpUrl
-from app.data_access.sql.models.tag import DBTag
+from app.ports.data_access.sql.models.author import DBAuthor
+from app.ports.data_access.sql.models.base_resource import DBBaseResource
+from app.ports.data_access.sql.models.http_url import SqlHttpUrl
+from app.ports.data_access.sql.models.tag import DBTag
 from app.models.book import BookStatus
 
 

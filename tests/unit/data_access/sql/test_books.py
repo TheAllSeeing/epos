@@ -2,7 +2,7 @@ import pytest
 from datetime import datetime
 from uuid import uuid4
 
-from app.data_access.sql.books import BooksSQLDataAccess
+from app.ports.data_access.sql import BooksSQLDataAccess
 from app.models.book import BookResource, BookStatus
 from app.models.chapter import ChapterResource, ChapterSection
 from app.business_logic.exceptions import ResourceNotFoundException

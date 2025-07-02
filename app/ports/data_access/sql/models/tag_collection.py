@@ -1,6 +1,4 @@
-from sqlmodel import Field
-
-from app.data_access.sql.models.base_resource import DBBaseResource
+from app.ports.data_access.sql.models.base_resource import DBBaseResource
 
 
 class DBTagCollection(DBBaseResource, table=True):

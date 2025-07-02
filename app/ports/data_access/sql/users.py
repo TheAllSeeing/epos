@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-from typing import Optional, Sequence, Generator
+from typing import Sequence, Generator
 
 from loguru import logger
 from passlib.context import CryptContext
@@ -7,8 +7,8 @@ from pydantic import EmailStr
 from sqlalchemy.engine import Engine
 from sqlmodel import select, Session
 
-from app.data_access.base.users import UsersDataAccess
-from app.data_access.sql.models.user import DBUser
+from app.ports.data_access.base.users import UsersDataAccess
+from app.ports.data_access.sql.models.user import DBUser
 from app.models.user import UserResource, UserCreationRequest, UserUpdateRequest
 
 

@@ -2,7 +2,7 @@ import pytest
 from datetime import datetime
 from uuid import uuid4
 
-from app.data_access.sql.authors import AuthorsSQLDataAccess
+from app.ports.data_access.sql import AuthorsSQLDataAccess
 from app.models.author import AuthorResource
 from app.business_logic.exceptions import ResourceNotFoundException
 

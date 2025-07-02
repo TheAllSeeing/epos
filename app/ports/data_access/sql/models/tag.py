@@ -1,7 +1,7 @@
 from sqlmodel import Field
 
-from app.data_access.sql.models.base_resource import DBBaseResource
-from app.data_access.sql.models.tag_collection import DBTagCollection
+from app.ports.data_access.sql.models.base_resource import DBBaseResource
+from app.ports.data_access.sql.models.tag_collection import DBTagCollection
 
 
 class DBTag(DBBaseResource, table=True):

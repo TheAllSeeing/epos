@@ -1,12 +1,12 @@
 import aiohttp
 from datetime import datetime
-from typing import List, Optional, Dict, Any
+from typing import List, Dict, Any
 from urllib.parse import quote
 
 from loguru import logger
 from pydantic import HttpUrl
 
-from app.book_providers.public_book_provider import PublicBookProvider
+from app.ports.book_providers.public_book_provider import PublicBookProvider
 from app.business_logic.exceptions import ServiceUnavailableException, ResourceNotFoundException, BadInputException
 from app.models.public_book import PublicBookResource
 

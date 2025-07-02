@@ -2,7 +2,6 @@ from contextvars import ContextVar
 
 from fastapi import FastAPI
 from fastapi.params import Depends
-from fastapi.security import APIKeyHeader
 
 from app.business_logic.exceptions import KnownException
 from app.business_logic.managers.managers import Managers
@@ -16,7 +15,7 @@ from app.entrypoints.fastapi.routers.user_management import UsersManagementRoute
 from app.entrypoints.fastapi.routers.user_resources import UserResourcesRouter
 from app.entrypoints.fastapi.routers.users import UsersRouter
 from app.entrypoints.fastapi.security_scheme import HeaderTokenSecurityScheme
-from app.metrics.publisher.metric_publisher import MetricPublisher
+from app.ports.metrics.publisher.metric_publisher import MetricPublisher
 
 
 class Librarian(FastAPI):

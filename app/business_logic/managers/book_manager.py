@@ -3,7 +3,7 @@ from typing import Sequence
 from uuid import uuid4
 
 from app.business_logic.user_authorization import UserAuthorization
-from app.data_access.base.books import BooksDataAccess
+from app.ports.data_access.base.books import BooksDataAccess
 from app.models.book import BookResource, Book
 from app.models.chapter import Chapter, ChapterResource, ChapterSection
 

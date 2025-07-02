@@ -3,11 +3,11 @@ from typing import Sequence
 from sqlalchemy.engine import Engine
 from sqlmodel import select
 
-from app.data_access.sql._core import SQLDataAccessCore
-from app.data_access.sql.models.book import DBBook
-from app.data_access.base.books import BooksDataAccess
+from app.ports.data_access.sql._core import SQLDataAccessCore
+from app.ports.data_access.sql.models.book import DBBook
+from app.ports.data_access.base.books import BooksDataAccess
 from app.business_logic.exceptions import ConflictException
-from app.data_access.sql.models.chapter import DBChapter
+from app.ports.data_access.sql.models.chapter import DBChapter
 from app.models.book import BookResource, BookStatus
 from app.models.chapter import ChapterResource, ChapterSection
 

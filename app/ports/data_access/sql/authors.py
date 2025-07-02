@@ -3,9 +3,9 @@ from typing import Sequence
 from sqlalchemy.engine import Engine
 from sqlmodel import select
 
-from app.data_access.sql.models.author import DBAuthor
-from app.data_access.sql._core import SQLDataAccessCore
-from app.data_access.base.authors import AuthorsDataAccess
+from app.ports.data_access.sql.models.author import DBAuthor
+from app.ports.data_access.sql._core import SQLDataAccessCore
+from app.ports.data_access.base.authors import AuthorsDataAccess
 from app.models.author import AuthorResource
 
 
