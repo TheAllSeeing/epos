@@ -1,5 +1,6 @@
 import json
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, Field, field
+from datetime import datetime
 from typing import dataclass_transform
 
 from pydantic import JsonValue
@@ -33,15 +34,18 @@ class ConflictException(KnownException):
     conflict_value: JsonValue
 
 class AuthenticationException(KnownException):
-    expected_auth_type: str
+    pass
 
 class UnauthorizedAccessException(KnownException):
     current_user: str
-    target_user: str
+    target_user: str | None = None
 
 class BadInputException(KnownException):
     pass
 
 class ServiceUnavailableException(KnownException):
     service_name: str
-    timestamp: str
+    timestamp: str = field(default_factory=datetime.now)
+
+class ProcessingError(KnownException):
+    pass

@@ -1,15 +1,18 @@
 from typing import Sequence
 
+from contextvars import ContextVar
 from fastapi import Query, APIRouter
 
 from app.business_logic.managers.author_manager import AuthorManager
+from app.business_logic.user_authorization import UserAuthorization
 from app.models.author import Author, AuthorResource
 
 
 class AuthorsRouter(APIRouter):
-    def __init__(self, manager: AuthorManager):
+    def __init__(self, manager: AuthorManager, user_context: ContextVar):
         super().__init__()
         self._manager = manager
+        self._user_context = user_context
         self._register_routes()
 
 
@@ -22,23 +25,27 @@ class AuthorsRouter(APIRouter):
 
 
     async def _create(self, payload: Author, user_id: str) -> AuthorResource:
-        return self._manager.create(user_id, payload)
+        return self._manager.create(user_id, payload, user_auth=self.auth_context)
 
     async def _update(self, id_: str, payload: Author, user_id: str) -> AuthorResource:
-        return self._manager.update(user_id, id_, payload)
+        return self._manager.update(user_id, id_, payload, user_auth=self.auth_context)
 
     async def _get(self, id_: str, user_id: str) -> AuthorResource:
-        return self._manager.get(user_id, id_)
+        return self._manager.get(user_id, id_, user_auth=self.auth_context)
 
     async def _delete(self, id_: str, user_id: str) -> AuthorResource:
-        return self._manager.delete(user_id, id_)
+        return self._manager.delete(user_id, id_, user_auth=self.auth_context)
 
     async def _search(
             self,
-            name: str | None = None,
-            include_deleted: bool = Query(False),
             user_id: str = None,
+            *,
+            name: str | None = Query(None),
+            include_deleted: bool = Query(False),
     ) -> Sequence[AuthorResource]:
-        # Note: The manager's search method doesn't use user_id, but it should
-        # This is a bug in the original implementation
-        return self._manager.search(name=name, include_deleted=include_deleted)
+        return self._manager.search(user_id, name=name, include_deleted=include_deleted,
+                                    user_auth=self.auth_context)
+
+    @property
+    def auth_context(self):
+        return UserAuthorization(self._user_context.get())

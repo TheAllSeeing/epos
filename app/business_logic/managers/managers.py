@@ -1,6 +1,5 @@
 from pydantic import BaseModel, ConfigDict
 
-from app.business_logic.managers.auth_manager import AuthManager
 from app.business_logic.managers.author_manager import AuthorManager
 from app.business_logic.managers.book_manager import BookManager
 from app.business_logic.managers.public_book_manager import PublicBookManager
@@ -15,7 +14,6 @@ class Managers(BaseModel):
     tag_collections: TagCollectionManager
     books: BookManager
     users: UserManager
-    auth: AuthManager
     public_books: PublicBookManager
 
     model_config = ConfigDict(arbitrary_types_allowed=True)

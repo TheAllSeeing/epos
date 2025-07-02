@@ -12,7 +12,18 @@ class MockPublicBookProvider(PublicBookProvider):
         self.author_search_results = {}
         self.isbn_search_results = {}
 
-    async def search_by_title(self, title: str, limit: int = 40) -> List[PublicBookResource]:
+
+    async def search_by_author_and_title(self, author: str = None, title: str = None, skip: int = 0, limit: int = 40) -> List[PublicBookResource]:
+        if author and title:
+            return [book for book in await self._search_by_title(title, limit) if book in await self._search_by_author(author, limit)]
+        if author:
+            return await self._search_by_author(author, limit)
+        if title:
+            return await self._search_by_title(title, limit)
+        raise ValueError('No author or title')
+
+
+    async def _search_by_title(self, title: str, limit: int = 40) -> List[PublicBookResource]:
         """
         Return mock results for title search.
 
@@ -25,7 +36,7 @@ class MockPublicBookProvider(PublicBookProvider):
         """
         return self.title_search_results.get(title, [])[:limit]
 
-    async def search_by_author(self, author: str, limit: int = 40) -> List[PublicBookResource]:
+    async def _search_by_author(self, author: str, limit: int = 40) -> List[PublicBookResource]:
         """
         Return mock results for author search.
 
@@ -79,3 +90,4 @@ class MockPublicBookProvider(PublicBookProvider):
             result: The result to return
         """
         self.isbn_search_results[isbn] = result
+

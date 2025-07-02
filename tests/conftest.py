@@ -22,3 +22,7 @@ def db_session(in_memory_db_engine: Engine):
 def user_id() -> str:
     """Return a test user ID."""
     return "test-user-id"
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"

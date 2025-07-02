@@ -95,7 +95,7 @@ class TestTagsSQLDataAccess:
             tags_data_access.get(user_id, created.id_)
         
         # But it should be retrievable if we include deleted resources
-        results = tags_data_access.search(include_deleted=True)
+        results = tags_data_access.search(user_id, include_deleted=True)
         deleted_tags = [t for t in results if t.id_ == created.id_]
         assert len(deleted_tags) == 1
         assert deleted_tags[0].is_deleted == True
@@ -124,29 +124,29 @@ class TestTagsSQLDataAccess:
         
         # Act & Assert
         # Search by name
-        results = tags_data_access.search(name="Program")
+        results = tags_data_access.search(user_id, name="Program")
         assert len(results) == 1
         assert results[0].name == "Programming"
         
-        results = tags_data_access.search(name="Python")
+        results = tags_data_access.search(user_id, name="Python")
         assert len(results) == 1
         assert results[0].name == "Python"
         
         # Search by collection_id
-        results = tags_data_access.search(collection_id=1)
+        results = tags_data_access.search(user_id, collection_id=1)
         assert len(results) == 1
         assert results[0].name == "Python"
         
         # Search with non-matching name
-        results = tags_data_access.search(name="Nonexistent")
+        results = tags_data_access.search(user_id, name="Nonexistent")
         assert len(results) == 0
         
         # Delete a tag and verify it's not included in search results
         tags_data_access.delete(user_id, tag1.id_)
-        results = tags_data_access.search()
+        results = tags_data_access.search(user_id, )
         assert len(results) == 1
         assert results[0].name == "Python"
         
         # But it should be included if we include deleted resources
-        results = tags_data_access.search(include_deleted=True)
+        results = tags_data_access.search(user_id, include_deleted=True)
         assert len(results) == 2

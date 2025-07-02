@@ -1,6 +1,7 @@
 import pytest
 from datetime import datetime
 
+from app.business_logic.exceptions import BadInputException
 from app.business_logic.managers.public_book_manager import PublicBookManager
 from app.models.public_book import PublicBookResource
 from tests.unit.book_providers import MockPublicBookProvider
@@ -94,7 +95,7 @@ class TestPublicBookManager:
     async def test_search_books_with_no_criteria(self, public_book_manager):
         """Test searching for books with no criteria."""
         # Search for books with no criteria should raise ValueError
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(BadInputException) as excinfo:
             await public_book_manager.search_books()
 
         assert "At least one search parameter" in str(excinfo.value)
@@ -103,7 +104,7 @@ class TestPublicBookManager:
     async def test_search_books_with_isbn_and_other_criteria(self, public_book_manager):
         """Test searching for books with ISBN and other criteria."""
         # Search for books with ISBN and title should raise ValueError
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(BadInputException) as excinfo:
             await public_book_manager.search_books(isbn="1234567890", title="Test Book")
 
         assert "ISBN cannot be used with other search parameters" in str(excinfo.value)

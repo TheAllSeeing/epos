@@ -89,7 +89,7 @@ class TestAuthorsSQLDataAccess:
             authors_data_access.get(user_id, created.id_)
         
         # But it should be retrievable if we include deleted resources
-        results = authors_data_access.search(include_deleted=True)
+        results = authors_data_access.search(user_id, include_deleted=True)
         deleted_authors = [a for a in results if a.id_ == created.id_]
         assert len(deleted_authors) == 1
         assert deleted_authors[0].is_deleted == True
@@ -116,28 +116,28 @@ class TestAuthorsSQLDataAccess:
         
         # Act & Assert
         # Search by name
-        results = authors_data_access.search(name="John")
+        results = authors_data_access.search(user_id, name="John")
         assert len(results) == 1
         assert results[0].name == "John Doe"
         
-        results = authors_data_access.search(name="Jane")
+        results = authors_data_access.search(user_id, name="Jane")
         assert len(results) == 1
         assert results[0].name == "Jane Smith"
         
         # Search with partial name
-        results = authors_data_access.search(name="J")
+        results = authors_data_access.search(user_id, name="J")
         assert len(results) == 2
         
         # Search with non-matching name
-        results = authors_data_access.search(name="Nonexistent")
+        results = authors_data_access.search(user_id, name="Nonexistent")
         assert len(results) == 0
         
         # Delete an author and verify it's not included in search results
         authors_data_access.delete(user_id, author1.id_)
-        results = authors_data_access.search()
+        results = authors_data_access.search(user_id)
         assert len(results) == 1
         assert results[0].name == "Jane Smith"
         
         # But it should be included if we include deleted resources
-        results = authors_data_access.search(include_deleted=True)
+        results = authors_data_access.search(user_id, include_deleted=True)
         assert len(results) == 2

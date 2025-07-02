@@ -2,7 +2,8 @@ from datetime import datetime
 from typing import Sequence
 from uuid import uuid4
 
-from app.data_access.base.authors import AuthorsDataAccess
+from app.business_logic.user_authorization import UserAuthorization
+from app.ports.data_access.base.authors import AuthorsDataAccess
 from app.models.author import Author, AuthorResource
 
 
@@ -10,7 +11,8 @@ class AuthorManager:
     def __init__(self, data_access: AuthorsDataAccess):
         self._data_access = data_access
 
-    def create(self, user_id: str, author: Author) -> AuthorResource:
+    def create(self, user_id: str, author: Author, *, user_auth: UserAuthorization) -> AuthorResource:
+        user_auth.validate_allowed_target_user(user_id)
         resource = AuthorResource(
             **author.model_dump(),
             id=str(uuid4()),
@@ -20,7 +22,8 @@ class AuthorManager:
         )
         return self._data_access.create(user_id, resource)
 
-    def update(self, user_id: str, id_: str, author: Author) -> AuthorResource:
+    def update(self, user_id: str, id_: str, author: Author, *, user_auth: UserAuthorization) -> AuthorResource:
+        user_auth.validate_allowed_target_user(user_id)
         existing = self._data_access.get(user_id, id_)
         resource = AuthorResource(
             **author.model_dump(),
@@ -31,11 +34,15 @@ class AuthorManager:
         )
         return self._data_access.update(user_id, id_, resource)
 
-    def get(self, user_id: str, id_: str) -> AuthorResource:
+    def get(self, user_id: str, id_: str, *, user_auth: UserAuthorization) -> AuthorResource:
+        user_auth.validate_allowed_target_user(user_id)
         return self._data_access.get(user_id, id_)
 
-    def delete(self, user_id: str, id_: str) -> AuthorResource:
+    def delete(self, user_id: str, id_: str, *, user_auth: UserAuthorization) -> AuthorResource:
+        user_auth.validate_allowed_target_user(user_id)
         return self._data_access.delete(user_id, id_)
 
-    def search(self, *, name: str | None = None, include_deleted: bool = False) -> Sequence[AuthorResource]:
-        return self._data_access.search(include_deleted=include_deleted, name=name)
+    def search(self, user_id: str, *, user_auth: UserAuthorization,
+               name: str | None = None, include_deleted: bool = False) -> Sequence[AuthorResource]:
+        user_auth.validate_allowed_target_user(user_id)
+        return self._data_access.search(user_id, include_deleted=include_deleted, name=name)

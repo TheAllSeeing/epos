@@ -95,7 +95,7 @@ class TestTagCollectionsSQLDataAccess:
             tag_collections_data_access.get(user_id, created.id_)
         
         # But it should be retrievable if we include deleted resources
-        results = tag_collections_data_access.search(include_deleted=True)
+        results = tag_collections_data_access.search(user_id, include_deleted=True)
         deleted_collections = [c for c in results if c.id_ == created.id_]
         assert len(deleted_collections) == 1
         assert deleted_collections[0].is_deleted == True
@@ -124,24 +124,24 @@ class TestTagCollectionsSQLDataAccess:
         
         # Act & Assert
         # Search by name
-        results = tag_collections_data_access.search(name="Program")
+        results = tag_collections_data_access.search(user_id, name="Program")
         assert len(results) == 1
         assert results[0].name == "Programming Languages"
         
-        results = tag_collections_data_access.search(name="Frame")
+        results = tag_collections_data_access.search(user_id, name="Frame")
         assert len(results) == 1
         assert results[0].name == "Frameworks"
         
         # Search with non-matching name
-        results = tag_collections_data_access.search(name="Nonexistent")
+        results = tag_collections_data_access.search(user_id, name="Nonexistent")
         assert len(results) == 0
         
         # Delete a collection and verify it's not included in search results
         tag_collections_data_access.delete(user_id, collection1.id_)
-        results = tag_collections_data_access.search()
+        results = tag_collections_data_access.search(user_id)
         assert len(results) == 1
         assert results[0].name == "Frameworks"
         
         # But it should be included if we include deleted resources
-        results = tag_collections_data_access.search(include_deleted=True)
+        results = tag_collections_data_access.search(user_id, include_deleted=True)
         assert len(results) == 2

@@ -113,7 +113,7 @@ class TestBooksSQLDataAccess:
             books_data_access.get(user_id, created.id_)
 
         # But it should be retrievable if we include deleted resources
-        results = books_data_access.search(include_deleted=True)
+        results = books_data_access.search(user_id, include_deleted=True)
         deleted_books = [b for b in results if b.id_ == created.id_]
         assert len(deleted_books) == 1
         assert deleted_books[0].is_deleted == True
@@ -146,35 +146,35 @@ class TestBooksSQLDataAccess:
 
         # Act & Assert
         # Search by title
-        results = books_data_access.search(title="Great")
+        results = books_data_access.search(user_id, title="Great")
         assert len(results) == 1
         assert results[0].title == "The Great Adventure"
 
-        results = books_data_access.search(title="Mystery")
+        results = books_data_access.search(user_id, title="Mystery")
         assert len(results) == 1
         assert results[0].title == "Mystery Novel"
 
         # Search by status
-        results = books_data_access.search(status=BookStatus.READING)
+        results = books_data_access.search(user_id, status=BookStatus.READING)
         assert len(results) == 1
         assert results[0].title == "The Great Adventure"
 
-        results = books_data_access.search(status=BookStatus.FINISHED)
+        results = books_data_access.search(user_id, status=BookStatus.FINISHED)
         assert len(results) == 1
         assert results[0].title == "Mystery Novel"
 
         # Search with non-matching title
-        results = books_data_access.search(title="Nonexistent")
+        results = books_data_access.search(user_id, title="Nonexistent")
         assert len(results) == 0
 
         # Delete a book and verify it's not included in search results
         books_data_access.delete(user_id, book1.id_)
-        results = books_data_access.search()
+        results = books_data_access.search(user_id)
         assert len(results) == 1
         assert results[0].title == "Mystery Novel"
 
         # But it should be included if we include deleted resources
-        results = books_data_access.search(include_deleted=True)
+        results = books_data_access.search(user_id, include_deleted=True)
         assert len(results) == 2
 
     def test_add_and_get_chapters(self, books_data_access, book_resource, chapter_resource, user_id):

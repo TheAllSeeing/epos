@@ -1,23 +1,22 @@
 from datetime import datetime
-from typing import Dict, List, Sequence
-from unittest.mock import MagicMock
+from typing import Dict, Sequence
 from uuid import uuid4
 
 from app.business_logic.exceptions import ResourceNotFoundException
-from app.data_access.base.authors import AuthorsDataAccess
-from app.data_access.base.books import BooksDataAccess
-from app.data_access.base.tags import TagsDataAccess
-from app.data_access.base.tag_collections import TagCollectionsDataAccess
-from app.data_access.base.users import UsersDataAccess
+from app.ports.data_access.base.authors import AuthorsDataAccess
+from app.ports.data_access import BooksDataAccess
+from app.ports.data_access.base.tag_collections import TagCollectionsDataAccess
+from app.ports.data_access.base.tags import TagsDataAccess
+from app.ports.data_access.base.users import UsersDataAccess
 from app.models.author import AuthorResource
 from app.models.book import BookResource
 from app.models.chapter import ChapterResource
 from app.models.tag import TagResource
 from app.models.tag_collection import TagCollectionResource
-from app.models.user import User, UserResource
+from app.models.user import User, UserResource, UserCreationRequest
 
 
-class MockAuthorsDataAccess(MagicMock, AuthorsDataAccess):
+class MockAuthorsDataAccess(AuthorsDataAccess):
     """Mock implementation of AuthorsDataAccess for testing."""
 
     def __init__(self, *args, **kwargs):
@@ -47,27 +46,31 @@ class MockAuthorsDataAccess(MagicMock, AuthorsDataAccess):
             author = self.authors[user_id][id_]
             author.is_deleted = True
             return author
-        raise  ResourceNotFoundException('Resource not found.', ref=id_)
+        raise ResourceNotFoundException('Resource not found.', ref=id_)
 
-    def search(self, *, include_deleted: bool = False, name: str | None = None) -> Sequence[AuthorResource]:
+    def search(self, user_id: str, *, include_deleted: bool = False, name: str | None = None) -> Sequence[
+        AuthorResource]:
+        if user_id not in self.authors:
+            raise ResourceNotFoundException('No such user', ref=user_id)
+
         result = []
-        for user_authors in self.authors.values():
-            for author in user_authors.values():
-                if not include_deleted and author.is_deleted:
-                    continue
-                if name is not None and name.lower() not in author.name.lower():
-                    continue
-                result.append(author)
+        for author in self.authors[user_id].values():
+            if not include_deleted and author.is_deleted:
+                continue
+            if name is not None and name.lower() not in author.name.lower():
+                continue
+            result.append(author)
         return result
 
 
-class MockBooksDataAccess(MagicMock, BooksDataAccess):
+class MockBooksDataAccess(BooksDataAccess):
     """Mock implementation of BooksDataAccess for testing."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.books: Dict[str, Dict[str, BookResource]] = {}  # user_id -> {id -> resource}
-        self.chapters: Dict[str, Dict[str, Dict[int, ChapterResource]]] = {}  # user_id -> book_id -> {chapter_id -> resource}
+        self.chapters: Dict[
+            str, Dict[str, Dict[int, ChapterResource]]] = {}  # user_id -> book_id -> {chapter_id -> resource}
 
     def create(self, user_id: str, instance: BookResource) -> BookResource:
         if user_id not in self.books:
@@ -94,17 +97,20 @@ class MockBooksDataAccess(MagicMock, BooksDataAccess):
             return book
         raise ResourceNotFoundException('Resource not found.', ref=id_)
 
-    def search(self, *, include_deleted: bool = False, title: str | None = None, status: str | None = None) -> Sequence[BookResource]:
+    def search(self, user_id: str, *, include_deleted: bool = False, title: str | None = None,
+               status: str | None = None) -> Sequence[BookResource]:
+        if user_id not in self.books:
+            raise ResourceNotFoundException('No such user', ref=user_id)
+
         result = []
-        for user_books in self.books.values():
-            for book in user_books.values():
-                if not include_deleted and book.is_deleted:
-                    continue
-                if title is not None and title.lower() not in book.title.lower():
-                    continue
-                if status is not None and book.status != status:
-                    continue
-                result.append(book)
+        for book in self.books[user_id].values():
+            if not include_deleted and book.is_deleted:
+                continue
+            if title is not None and title.lower() not in book.title.lower():
+                continue
+            if status is not None and book.status != status:
+                continue
+            result.append(book)
         return result
 
     def get_chapters(self, user_id: str, book_id: str, include_deleted: bool = False) -> Sequence[ChapterResource]:
@@ -126,33 +132,31 @@ class MockBooksDataAccess(MagicMock, BooksDataAccess):
         return chapter
 
     def remove_chapter(self, user_id: str, book_id: str, chapter_id: int) -> ChapterResource:
-        if (user_id in self.chapters and 
-            book_id in self.chapters.get(user_id, {}) and 
-            chapter_id in self.chapters[user_id][book_id]):
+        if (user_id in self.chapters and
+                book_id in self.chapters.get(user_id, {}) and
+                chapter_id in self.chapters[user_id][book_id]):
             chapter = self.chapters[user_id][book_id][chapter_id]
             chapter.is_deleted = True
             return chapter
         raise ResourceNotFoundException('Chapter not found.', ref=chapter_id)
 
 
-class MockUsersDataAccess(MagicMock, UsersDataAccess):
+class MockUsersDataAccess(UsersDataAccess):
     """Mock implementation of UsersDataAccess for testing."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.users: Dict[str, User] = {}
 
-    def create(self, user_creation_request) -> UserResource:
+    def create(self, user_creation_request: UserCreationRequest) -> UserResource:
         user_id = str(uuid4())
         user = UserResource(
             id=user_id,
-            username=user_creation_request.username,
             email=user_creation_request.email,
-            hashed_password=user_creation_request.password,  # In a real implementation, this would be hashed
-            is_active=True,
             role=user_creation_request.role,
-            created_at=datetime.now(),
-            updated_at=datetime.now()
+            display_name=user_creation_request.display_name,
+            sign_up_date=datetime.now(),
+            last_login_date=None
         )
         self.users[user_id] = user
         return user
@@ -175,10 +179,10 @@ class MockUsersDataAccess(MagicMock, UsersDataAccess):
                 return user
         raise ResourceNotFoundException('User not found.', ref=email)
 
-    def update(self, id_: str, updated_user: User) -> User:
+    def update(self, id_: str, update_request: User) -> User:
         if id_ in self.users:
-            self.users[id_] = updated_user
-            return updated_user
+            self.users[id_] = update_request
+            return update_request
         raise ResourceNotFoundException('User not found.', ref=id_)
 
     def delete(self, id_: str) -> User:
@@ -188,21 +192,19 @@ class MockUsersDataAccess(MagicMock, UsersDataAccess):
             return user
         raise ResourceNotFoundException('User not found.', ref=id_)
 
-    def search(self, *, username: str = None, email: str = None, include_deleted: bool = False) -> Sequence[User]:
+    def search(self, *, email: str = None, display_name: str = None) -> Sequence[User]:
         """Search for users."""
         result = []
         for user in self.users.values():
-            if not include_deleted and not user.is_active:
-                continue
-            if username is not None and username.lower() not in user.username.lower():
-                continue
             if email is not None and email.lower() not in user.email.lower():
+                continue
+            if display_name is not None and display_name.lower() not in user.display_name.lower():
                 continue
             result.append(user)
         return result
 
 
-class MockTagsDataAccess(MagicMock, TagsDataAccess):
+class MockTagsDataAccess(TagsDataAccess):
     """Mock implementation of TagsDataAccess for testing."""
 
     def __init__(self, *args, **kwargs):
@@ -234,21 +236,24 @@ class MockTagsDataAccess(MagicMock, TagsDataAccess):
             return tag
         raise ResourceNotFoundException('Tag not found.', ref=id_)
 
-    def search(self, *, include_deleted: bool = False, name: str | None = None, collection_id: int | None = None) -> Sequence[TagResource]:
+    def search(self, user_id: str, *, include_deleted: bool = False, name: str | None = None,
+               collection_id: int | None = None) -> Sequence[TagResource]:
+        if user_id not in self.tags:
+            raise ResourceNotFoundException('No such user', ref=user_id)
+
         result = []
-        for user_tags in self.tags.values():
-            for tag in user_tags.values():
-                if not include_deleted and tag.is_deleted:
-                    continue
-                if name is not None and name.lower() not in tag.name.lower():
-                    continue
-                if collection_id is not None and tag.collection_id != collection_id:
-                    continue
-                result.append(tag)
+        for tag in self.tags[user_id].values():
+            if not include_deleted and tag.is_deleted:
+                continue
+            if name is not None and name.lower() not in tag.name.lower():
+                continue
+            if collection_id is not None and tag.collection_id != collection_id:
+                continue
+            result.append(tag)
         return result
 
 
-class MockTagCollectionsDataAccess(MagicMock, TagCollectionsDataAccess):
+class MockTagCollectionsDataAccess(TagCollectionsDataAccess):
     """Mock implementation of TagCollectionsDataAccess for testing."""
 
     def __init__(self, *args, **kwargs):
@@ -280,13 +285,16 @@ class MockTagCollectionsDataAccess(MagicMock, TagCollectionsDataAccess):
             return collection
         raise ResourceNotFoundException('Tag collection not found.', ref=id_)
 
-    def search(self, *, include_deleted: bool = False, name: str | None = None) -> Sequence[TagCollectionResource]:
+    def search(self, user_id: str, *, include_deleted: bool = False, name: str | None = None) -> Sequence[
+        TagCollectionResource]:
+        if user_id not in self.collections:
+            raise ResourceNotFoundException('No such user', ref=user_id)
+
         result = []
-        for user_collections in self.collections.values():
-            for collection in user_collections.values():
-                if not include_deleted and collection.is_deleted:
-                    continue
-                if name is not None and name.lower() not in collection.name.lower():
-                    continue
-                result.append(collection)
+        for collection in self.collections[user_id].values():
+            if not include_deleted and collection.is_deleted:
+                continue
+            if name is not None and name.lower() not in collection.name.lower():
+                continue
+            result.append(collection)
         return result

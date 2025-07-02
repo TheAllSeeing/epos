@@ -1,0 +1,1 @@
+AUTHORIAZATION_HEADER_NAME = 'Authorization'

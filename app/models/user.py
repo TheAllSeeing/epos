@@ -10,40 +10,25 @@ class UserRole(str, Enum):
 
 
 class User(BaseModel):
-    username: str
+    role: UserRole
+    display_name: str
     email: str
-    password: str
-    role: UserRole = UserRole.USER
-    is_active: bool = True
+
+    @property
+    def is_admin(self):
+        return self.role is UserRole.ADMIN
 
 
 class UserCreationRequest(User):
-    username: str
-    email: str
     password: str
-    role: UserRole = UserRole.USER
-    is_active: bool = True
+
+class UserUpdateRequest(User):
+    password: str
 
 
-class UserUpdateRequest(BaseModel):
-    username: str | None = None
-    email: str | None = None
-    password: str | None = None
-    role: UserRole | None = None
-    is_active: bool | None = None
-
-
-class UserAuthData(BaseModel):
+class UserResource(User):
     id: str
-    role: UserRole
-
-
-class UserResource(UserAuthData):
-    email: str
-    hashed_password: str
-    is_active: bool
-    created_at: datetime
-    updated_at: datetime
-    username: str
+    sign_up_date: datetime
+    last_login_date: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
