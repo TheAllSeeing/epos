@@ -334,7 +334,7 @@ class TestApp:
         # Create a tag
         tag_data = {
             "name": "Test Tag",
-            "collection_id": None,
+            "collection_id": 'abcd1234-5678-90ab-cdef-1234567890ab',
         }
         response = client.post(
             f"/users/{user_id}/tags",
@@ -357,7 +357,7 @@ class TestApp:
         # Update the tag
         updated_tag_data = {
             "name": "Updated Test Tag",
-            "collection_id": 1,
+            "collection_id": 'xyz9876-5432-10ab-cdef-0987654321ba',
         }
         response = client.put(
             f"/users/{user_id}/tags/{tag_id}",
