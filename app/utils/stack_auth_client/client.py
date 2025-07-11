@@ -14,11 +14,15 @@ from app.utils.stack_auth_client.models import StackAuthRequestHeaders, Authenti
 class StackAuthClientException(ProcessingError):
     status_code: int
     stack_auth_message: str
+    service_name: Literal['Stack Auth'] = 'Stack Auth'
 
 class StackAuthServerException(ServiceUnavailableException):
     status_code: int
     stack_auth_message: str
-    service_name: Literal['Stack Auth'] = field(default_factory=lambda: 'Stack Auth')
+    service_name: Literal['Stack Auth'] = 'Stack Auth'
+
+class StackAuthConnectionException(ServiceUnavailableException):
+    service_name: Literal['Stack Auth'] = 'Stack Auth'
 
 
 USERS_ENDPOINT = '/api/v1/users'
@@ -90,23 +94,24 @@ class StackAuthClient:
         try:
             response = requests.request(
                 method, self._config.hostname + uri,
-                headers=headers.model_dump(mode='json', exclude_unset=True) if headers else None,
-                json=body.model_dump(mode='json') if body else None,
-                params={k: v for k, v in query_params if v},
+                headers=headers.model_dump(mode='json', by_alias=True, exclude_unset=True) if headers else None,
+                json=body.model_dump(mode='json', by_alias=True) if body else None,
+                params={k: v for k, v in query_params.items() if v},
                 timeout=self._config.requests_timeout.total_seconds()
             )
         except requests.exceptions.RequestException as e:
-            raise StackAuthServerException('Failed to make Stack auth request') from e
+            raise StackAuthConnectionException('Failed to make Stack auth request') from e
 
         if 400 <= response.status_code < 500:
             raise StackAuthClientException('Server made invalid request to Stack Auth',
-                                           status_code=response.status_code, stack_auth_message=response.content)
+                                           status_code=response.status_code, stack_auth_message=response.text)
 
         if 500 <= response.status_code < 600:
             raise StackAuthServerException(f'Stack auth encountered a server error',
-                                           status_code=response.status_code, stack_auth_message=response.content)
+                                           status_code=response.status_code, stack_auth_message=response.text)
 
         try:
             return TypeAdapter(response_model).validate_python(response.json())
         except ValidationError as e:
-            raise StackAuthServerException('Received malformed output from StackAuth') from e
+            raise StackAuthServerException('Received malformed output from StackAuth',
+                                           status_code=response.status_code, stack_auth_message=response.text)

@@ -1,12 +1,13 @@
 import json
-from dataclasses import dataclass, asdict, Field, field
+from dataclasses import dataclass, asdict, field
 from datetime import datetime
 from typing import dataclass_transform
 
+from fastapi.encoders import jsonable_encoder
 from pydantic import JsonValue
 
 
-@dataclass(kw_only=True)
+@dataclass
 @dataclass_transform()
 class KnownException(Exception):
     message: str
@@ -22,7 +23,7 @@ class KnownException(Exception):
         dataclass(kw_only=True)(cls)
 
     def __str__(self):
-        return self.message + '\n' + json.dumps(self.extra_info, indent=4)
+        return self.message + '\n' + json.dumps(jsonable_encoder(self.extra_info), indent=4)
 
 
 class ResourceNotFoundException(KnownException):

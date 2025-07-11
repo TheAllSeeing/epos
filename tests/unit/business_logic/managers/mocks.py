@@ -150,10 +150,11 @@ class MockBookManager(BookManager):
         book.is_deleted = True
         return book
 
-    def search(self, user_id: str, *, title: str | None = None, status: str | None = None, include_deleted: bool = False, user_auth: UserAuthorization) -> Sequence[
+    def search(self, user_id: str, *, title: str | None = None, status: str | None = None, tag: str | None = None, 
+        author: str | None = None, include_deleted: bool = False, user_auth: UserAuthorization) -> Sequence[
         BookResource]:
-        user_auth.validate_allowed_target_user(user_id)
         """Search for book resources."""
+        user_auth.validate_allowed_target_user(user_id)
         result = []
         for user_books in self.books.values():
             for book in user_books.values():
@@ -163,6 +164,10 @@ class MockBookManager(BookManager):
                     continue
                 if status is not None and book.status != status:
                     continue
+                if tag is not None and tag not in book.tags:
+                    continue
+                if author is not None and author not in book.authors:
+                    continue
                 result.append(book)
         return result
 
@@ -170,7 +175,7 @@ class MockBookManager(BookManager):
         """Add a chapter to a book."""
         user_auth.validate_allowed_target_user(user_id)
         book = self.get(user_id, book_id, user_auth=user_auth)
-        existing_chapters = self.get_chapters(user_id, book_id, user_auth=user_auth)
+        existing_chapters = self.search_chapters(user_id, book_id, user_auth=user_auth)
 
         # Validate end page doesn't exceed book's page count
         if chapter.end_page > book.page_count:
@@ -213,7 +218,7 @@ class MockBookManager(BookManager):
         chapter.is_deleted = True
         return chapter
 
-    def get_chapters(self, user_id: str, book_id: str, *, user_auth: UserAuthorization) -> Sequence[ChapterResource]:
+    def search_chapters(self, user_id: str, book_id: str, *, user_auth: UserAuthorization) -> Sequence[ChapterResource]:
         """Get all chapters for a book."""
         user_auth.validate_allowed_target_user(user_id)
         if user_id not in self.chapters or book_id not in self.chapters.get(user_id, {}):

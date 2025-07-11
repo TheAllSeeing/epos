@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from app.business_logic.exceptions import ResourceNotFoundException
 from app.ports.data_access.base.authors import AuthorsDataAccess
-from app.ports.data_access import BooksDataAccess
+from app.ports.data_access.base.books import BooksDataAccess
 from app.ports.data_access.base.tag_collections import TagCollectionsDataAccess
 from app.ports.data_access.base.tags import TagsDataAccess
 from app.ports.data_access.base.users import UsersDataAccess
@@ -98,7 +98,7 @@ class MockBooksDataAccess(BooksDataAccess):
         raise ResourceNotFoundException('Resource not found.', ref=id_)
 
     def search(self, user_id: str, *, include_deleted: bool = False, title: str | None = None,
-               status: str | None = None) -> Sequence[BookResource]:
+               status: str | None = None, tag: str | None = None, author: str | None = None) -> Sequence[BookResource]:
         if user_id not in self.books:
             raise ResourceNotFoundException('No such user', ref=user_id)
 
@@ -109,6 +109,10 @@ class MockBooksDataAccess(BooksDataAccess):
             if title is not None and title.lower() not in book.title.lower():
                 continue
             if status is not None and book.status != status:
+                continue
+            if tag is not None and tag not in book.tags:
+                continue
+            if author is not None and author not in book.authors:
                 continue
             result.append(book)
         return result

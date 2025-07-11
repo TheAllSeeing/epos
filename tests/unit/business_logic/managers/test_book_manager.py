@@ -183,7 +183,7 @@ class TestBookManager:
         book_manager.add_chapter(user_id, created_book.id_, chapter, user_auth=user_auth)
 
         # Act
-        chapters = book_manager.get_chapters(user_id, created_book.id_, user_auth=user_auth)
+        chapters = book_manager.search_chapters(user_id, created_book.id_, user_auth=user_auth)
 
         # Assert
         assert len(chapters) == 1
@@ -205,5 +205,5 @@ class TestBookManager:
         assert removed_chapter.is_deleted == True
 
         # Verify it's not included in get_chapters
-        chapters = book_manager.get_chapters(user_id, created_book.id_, user_auth=user_auth)
+        chapters = book_manager.search_chapters(user_id, created_book.id_, user_auth=user_auth)
         assert len(chapters) == 0

@@ -4,7 +4,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import select
 
 from app.ports.data_access.base.tags import TagsDataAccess
-from app.ports.data_access.sql._core import SQLDataAccessCore
+from app.ports.data_access.sql.core import SQLDataAccessCore
 from app.ports.data_access.sql.models.tag import DBTag
 from app.models.tag import TagResource
 

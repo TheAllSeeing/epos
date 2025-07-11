@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 from sqlalchemy import Select
 from sqlalchemy.engine import Engine
-from sqlmodel import select, Session
+from sqlmodel import select, Session, SQLModel
 from loguru import logger
 
 from app.business_logic.exceptions import ResourceNotFoundException, ConflictException
@@ -24,6 +24,7 @@ class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](Cr
     def create(self, user_id: str, instance: TResource) -> TResource:
         logger.debug(f"Creating resource of type {self._model.__name__}", user_id=user_id, resource_type=self._model.__name__)
         db_instance = self._build_db_instance_from_resource(user_id, instance)
+        self._model.model_validate(db_instance)
         with self._session() as session:
             session.add(db_instance)
 
@@ -39,6 +40,7 @@ class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](Cr
         logger.debug(f"Updating resource of type {self._model.__name__}", user_id=user_id, resource_id=id_, resource_type=self._model.__name__)
         with self._session() as session:
             db_value = self._build_db_instance_from_resource(user_id, updated_instance)
+            self._model.model_validate(db_value)
             updated_db_instance = session.merge(db_value)
             if updated_db_instance in session.new:
                 raise ResourceNotFoundException('Tried to update a non-existing resource.', ref=id_)

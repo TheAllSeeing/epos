@@ -2,7 +2,7 @@ from typing import List
 
 from loguru import logger
 
-from app.ports.book_providers import PublicBookProvider
+from app.ports.book_providers.public_book_provider import PublicBookProvider
 from app.business_logic.exceptions import BadInputException
 from app.models.public_book import PublicBookResource
 

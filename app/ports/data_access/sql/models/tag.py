@@ -9,4 +9,4 @@ class DBTag(DBBaseResource, table=True):
 
     user_id: str
     name: str
-    collection_id: int | None = Field(default=None, foreign_key=f'{DBTagCollection.__tablename__}.id')
+    collection_id: str = Field(default=None, foreign_key=f'{DBTagCollection.__tablename__}.id')

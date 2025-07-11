@@ -1,6 +1,6 @@
 from typing import List
 
-from app.ports.book_providers import PublicBookProvider
+from app.ports.book_providers.public_book_provider import PublicBookProvider
 from app.models.public_book import PublicBookResource
 
 

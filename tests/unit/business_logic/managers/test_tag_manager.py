@@ -27,7 +27,7 @@ def tag():
     """Create a test tag."""
     return Tag(
         name="Test Tag",
-        collection_id=None
+        collection_id='b'
     )
 
 
@@ -73,7 +73,7 @@ class TestTagManager:
         created = tag_manager.create(user_id, tag, user_auth=user_auth)
         updated_tag = Tag(
             name="Updated Tag Name",
-            collection_id=1
+            collection_id='a'
         )
 
         # Act
@@ -82,7 +82,7 @@ class TestTagManager:
         # Assert
         assert updated.id_ == created.id_
         assert updated.name == "Updated Tag Name"
-        assert updated.collection_id == 1
+        assert updated.collection_id == 'a'
         assert updated.created_at == created.created_at
         assert updated.updated_at > created.updated_at
 
@@ -103,11 +103,11 @@ class TestTagManager:
         # Arrange
         tag1 = Tag(
             name="Programming",
-            collection_id=None
+            collection_id='b'
         )
         tag2 = Tag(
             name="Python",
-            collection_id=1
+            collection_id='a'
         )
         tag_manager.create(user_id, tag1, user_auth=user_auth)
         tag_manager.create(user_id, tag2, user_auth=user_auth)
@@ -123,7 +123,7 @@ class TestTagManager:
         assert results[0].name == "Python"
 
         # Search by collection_id
-        results = tag_manager.search(user_id, collection_id=1, user_auth=user_auth)
+        results = tag_manager.search(user_id, collection_id='a', user_auth=user_auth)
         assert len(results) == 1
         assert results[0].name == "Python"
 

@@ -10,10 +10,15 @@ from app.models.user import UserRole
 class ServerMetadata(BaseModel):
     role: UserRole
 
+class OAuthProvider(BaseModel):
+    account_id: int
+    email: str
+    id: str
+
 class StackAuthUser(BaseModel):
     requires_totp_mfa: bool
     auth_with_email: bool
-    oauth_providers: List[str]
+    oauth_providers: List[OAuthProvider]
     is_anonymous: bool
     last_active_at_millis: int
     server_metadata: ServerMetadata | None

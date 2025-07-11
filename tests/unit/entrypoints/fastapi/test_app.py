@@ -99,7 +99,7 @@ def client(app):
 @pytest.fixture
 def auth_headers(user_id):
     """Create authentication headers with a test token."""
-    return {"Authorization": user_id}
+    return {"Authorization": f"Bearer {user_id}"}
 
 
 class TestApp:
@@ -144,7 +144,7 @@ class TestApp:
     def test_protected_endpoint_without_auth(self, client, user_id):
         """Test a protected endpoint without authentication."""
         response = client.get(f"/users/{user_id}/books")
-        assert response.status_code == 401
+        assert response.status_code == 403
         assert "detail" in response.json()
 
     def test_books_crud(self, client, auth_headers, user_id):
@@ -234,6 +234,54 @@ class TestApp:
         )
         assert response.status_code == 403
         assert "detail" in response.json()
+
+    def test_search_user_books(self, client, auth_headers, user_id):
+        """Test searching for user's books with various parameters."""
+        # Create a book
+        book_data = {
+            "title": "Test Book",
+            "status": "reading",
+            "cover_url": "https://example.com/cover.jpg",
+            "page_count": 200,
+        }
+        response = client.post(
+            f"/users/{user_id}/books",
+            json=book_data,
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+
+        # Search by title
+        response = client.get(
+            f"/users/{user_id}/books?title=Test",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert len(response.json()) > 0
+
+        # Search by status
+        response = client.get(
+            f"/users/{user_id}/books?status=reading",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert len(response.json()) > 0
+
+        # Search by tag (will return empty list since no tags are associated)
+        response = client.get(
+            f"/users/{user_id}/books?tag=nonexistent-tag",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert len(response.json()) == 0
+
+        # Search by author (will return empty list since no authors are associated)
+        response = client.get(
+            f"/users/{user_id}/books?author=nonexistent-author",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert len(response.json()) == 0
 
     def test_authors_crud(self, client, auth_headers, user_id):
         """Test CRUD operations for authors."""

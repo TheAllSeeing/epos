@@ -3,8 +3,8 @@ from typing import Sequence
 from sqlalchemy.engine import Engine
 from sqlmodel import select
 
-from app.ports.data_access.sql._core import SQLDataAccessCore
-from app.ports.data_access.sql.models.book import DBBook
+from app.ports.data_access.sql.core import SQLDataAccessCore
+from app.ports.data_access.sql.models.book import DBBook, DBBookTagLink, DBBookAuthorsLink
 from app.ports.data_access.base.books import BooksDataAccess
 from app.business_logic.exceptions import ConflictException
 from app.ports.data_access.sql.models.chapter import DBChapter
@@ -23,6 +23,8 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
             include_deleted: bool = False,
             title: str | None = None,
             status: BookStatus | None = None,
+            tag: str | None = None,
+            author: str | None = None,
     ) -> Sequence[BookResource]:
         with self._session() as session:
             stmt = select(DBBook).where(DBBook.user_id == user_id)
@@ -32,6 +34,25 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
                 stmt = stmt.where(DBBook.status == status)
             if not include_deleted:
                 stmt = stmt.where(DBBook.is_deleted.is_(False))
+
+            # Filter by tag if provided
+            if tag is not None:
+                from app.ports.data_access.sql.models.book import DBBookTagLink
+                from app.ports.data_access.sql.models.tag import DBTag
+                stmt = (stmt
+                       .join(DBBookTagLink, DBBook.id == DBBookTagLink.book_id)
+                       .join(DBTag, DBBookTagLink.tag_id == DBTag.id)
+                       .where(DBTag.id == tag))
+
+            # Filter by author if provided
+            if author is not None:
+                from app.ports.data_access.sql.models.book import DBBookAuthorsLink
+                from app.ports.data_access.sql.models.author import DBAuthor
+                stmt = (stmt
+                       .join(DBBookAuthorsLink, DBBook.id == DBBookAuthorsLink.book_id)
+                       .join(DBAuthor, DBBookAuthorsLink.author_id == DBAuthor.id)
+                       .where(DBAuthor.id == author))
+
             return [self._build_resource_from_db(db_resource)
                     for db_resource in session.exec(stmt).all()]
 
@@ -120,20 +141,33 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
         )
 
     def _build_db_instance_from_resource(self, user_id: str, resource: BookResource) -> DBBook:
+        with self._session() as session:
+            existing_authors = session.exec(select(DBBookAuthorsLink).where(DBBookTagLink.id == resource.id_)).all()
+            existing_tag_links = session.exec(select(DBBookTagLink).where(DBBookTagLink.book_id == resource.id_)).all()
+
+            existing_tag_ids = [link.tag_id for link in existing_tag_links]
+            new_tags = [tag_id for tag_id in resource.tags if tag_id not in existing_tag_ids]
+            new_tag_links = [DBBookTagLink(book_id=resource, tag_id=tag_id) for tag_id in new_tags]
+
+            existing_author_ids = [link.author_id for link in existing_authors]
+            new_authors = [author_id for author_id in resource.authors if author_id not in existing_author_ids]
+            new_author_links = [DBBookAuthorsLink(book_id=resource.id_, author_id=author_id) for author_id in new_authors]
+
+
         return DBBook(
             id=resource.id_,
             user_id=user_id,
             title=resource.title,
             cover_url=resource.cover_url,
             status=resource.status,
-            authors=resource.authors,
+            authors=existing_authors + new_author_links,
             description=resource.description,
             page_count=resource.page_count,
             current_page=resource.current_page,
             isbn=resource.isbn,
             publish_date=resource.publish_date,
             edition_date=resource.edition_date,
-            tags=resource.tags,
+            tags=existing_tag_links + new_tag_links,
             backmatter_roman=resource.backmatter_roman,
             rereading_page=resource.rereading_page,
             created_at=resource.created_at,

@@ -17,8 +17,10 @@ class BooksDataAccess(CrudDataAccess[BookResource]):
         include_deleted: bool = False,
         title: str | None = None,
         status: BookStatus | None = None,
+        tag: str | None = None,
+        author: str | None = None,
     ) -> Sequence[BookResource]:
-        """Search books by title / status."""
+        """Search books by title / status / tag / author."""
         ...
 
     @abstractmethod

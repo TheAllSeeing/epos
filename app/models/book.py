@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from typing import List
 
-from pydantic import BaseModel, Field, HttpUrl, model_validator
+from pydantic import BaseModel, Field, HttpUrl, model_validator, computed_field
 
 from app.models.base_resource import BaseResource
 
@@ -28,11 +28,13 @@ class Book(BaseModel):
     backmatter_roman: bool = True
     rereading_page: int | None = None
 
+    @computed_field
     @property
     def is_abandoned(self) -> bool:
         """True if the book is not finished but no longer being read."""
         return self.current_page < self.page_count and self.status != BookStatus.READING
 
+    @computed_field
     @property
     def is_reread(self) -> bool:
         """True if the user is rereading the book."""

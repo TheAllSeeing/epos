@@ -1,7 +1,10 @@
 from fastapi import Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from loguru import logger
 from dataclasses import asdict
+
+from pydantic import BaseModel, ConfigDict
 
 from app.business_logic.exceptions import KnownException, ResourceNotFoundException, ConflictException, \
     UnauthorizedAccessException, AuthenticationException, ServiceUnavailableException, BadInputException
@@ -48,7 +51,7 @@ async def known_exception_handler(request: Request, exc: KnownException):
 
     return JSONResponse(
         status_code=status_code,
-        content=response_data
+        content=jsonable_encoder(response_data)
     )
 
 async def unknown_exception_handler(request: Request, exc: Exception):
@@ -61,5 +64,5 @@ async def unknown_exception_handler(request: Request, exc: Exception):
 
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content=response_data
+        content=jsonable_encoder(response_data)
     )

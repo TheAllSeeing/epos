@@ -6,6 +6,7 @@ from urllib.parse import quote
 from loguru import logger
 from pydantic import HttpUrl
 
+from app.ports.book_providers.google_books.config import GoogleBooksConfig
 from app.ports.book_providers.public_book_provider import PublicBookProvider
 from app.business_logic.exceptions import ServiceUnavailableException, ResourceNotFoundException, BadInputException
 from app.models.public_book import PublicBookResource
@@ -14,9 +15,9 @@ from app.models.public_book import PublicBookResource
 class GoogleApiBookProvider(PublicBookProvider):
     """Implementation of PublicBookProvider that uses the Google Books API."""
 
-    def __init__(self, api_key: str | None = None):
-        self.api_key = api_key
-        self.base_url = "https://www.googleapis.com/books/v1/volumes"
+    def __init__(self, google_books_config: GoogleBooksConfig):
+        self.api_key = google_books_config.api_key
+        self.base_url = f"https://{google_books_config.hostname}/books/v1/volumes"
 
     async def search_by_author_and_title(self, author: str = None, title: str = None, skip: int = 0, limit: int = 40) -> List[PublicBookResource]:
         logger.debug(f"Searching for books with title: {title}")
@@ -124,10 +125,10 @@ class GoogleApiBookProvider(PublicBookProvider):
 
         # Extract publish date if available
         publish_date = None
-        if "publishedDate" in volume_info:
+        if "publishDate" in volume_info:
             try:
                 # Try to parse the date, which might be in various formats
-                date_str = volume_info["publishedDate"]
+                date_str = volume_info["publishDate"]
                 if len(date_str) == 4:  # Just a year
                     publish_date = datetime(int(date_str), 1, 1)
                 elif len(date_str) == 7:  # Year and month

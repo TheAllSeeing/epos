@@ -45,10 +45,19 @@ class BooksRouter(APIRouter):
             *,
             title: str | None = Query(None),
             status: BookStatus | None = Query(None),
+            tag: str | None = Query(None),
+            author: str | None = Query(None),
             include_deleted: bool = Query(False),
     ) -> Sequence[Book]:
-        return self._manager.search(user_id, title=title, status=status, include_deleted=include_deleted,
-                                    user_auth=self._auth_context)
+        return self._manager.search(
+            user_id, 
+            title=title, 
+            status=status, 
+            tag=tag,
+            author=author,
+            include_deleted=include_deleted,
+            user_auth=self._auth_context
+        )
 
     # Chapter management endpoints
     async def _get_chapters(
@@ -57,7 +66,7 @@ class BooksRouter(APIRouter):
             include_deleted: bool = Query(False),
             user_id: str = None,
     ) -> Sequence[ChapterResource]:
-        return self._manager.get_chapters(user_id, id_, user_auth=self._auth_context)
+        return self._manager.search_chapters(user_id, id_, user_auth=self._auth_context)
 
     async def _add_chapter(self, id_: str, chapter: Chapter, user_id: str) -> ChapterResource:
         try:

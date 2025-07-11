@@ -19,7 +19,7 @@ def tag_resource():
     return TagResource(
         id=str(uuid4()),
         name="Test Tag",
-        collection_id=None,
+        collection_id='b',
         created_at=datetime.now(),
         updated_at=datetime.now(),
         is_deleted=False
@@ -61,7 +61,7 @@ class TestTagsSQLDataAccess:
         updated_resource = TagResource(
             id=created.id_,
             name="Updated Tag Name",
-            collection_id=1,
+            collection_id='a',
             created_at=created.created_at,
             updated_at=datetime.now(),
             is_deleted=created.is_deleted
@@ -71,12 +71,12 @@ class TestTagsSQLDataAccess:
         # Assert
         assert updated.id_ == created.id_
         assert updated.name == "Updated Tag Name"
-        assert updated.collection_id == 1
+        assert updated.collection_id == 'a'
         
         # Verify it was updated in the database
         retrieved = tags_data_access.get(user_id, created.id_)
         assert retrieved.name == "Updated Tag Name"
-        assert retrieved.collection_id == 1
+        assert retrieved.collection_id == 'a'
 
     def test_delete_tag(self, tags_data_access, tag_resource, user_id):
         """Test deleting a tag."""
@@ -106,7 +106,7 @@ class TestTagsSQLDataAccess:
         tag1 = TagResource(
             id=str(uuid4()),
             name="Programming",
-            collection_id=None,
+            collection_id='b',
             created_at=datetime.now(),
             updated_at=datetime.now(),
             is_deleted=False
@@ -114,7 +114,7 @@ class TestTagsSQLDataAccess:
         tag2 = TagResource(
             id=str(uuid4()),
             name="Python",
-            collection_id=1,
+            collection_id='a',
             created_at=datetime.now(),
             updated_at=datetime.now(),
             is_deleted=False
@@ -133,7 +133,7 @@ class TestTagsSQLDataAccess:
         assert results[0].name == "Python"
         
         # Search by collection_id
-        results = tags_data_access.search(user_id, collection_id=1)
+        results = tags_data_access.search(user_id, collection_id='a')
         assert len(results) == 1
         assert results[0].name == "Python"
         

@@ -2,6 +2,7 @@ from contextvars import ContextVar
 
 from fastapi import FastAPI
 from fastapi.params import Depends
+from starlette.middleware.cors import CORSMiddleware
 
 from app.business_logic.exceptions import KnownException
 from app.business_logic.managers.managers import Managers
@@ -21,8 +22,7 @@ from app.ports.metrics.publisher.metric_publisher import MetricPublisher
 class Librarian(FastAPI):
     def __init__(self, *, managers: Managers, metric_publisher: MetricPublisher,
                  user_context: ContextVar, title: str, version: str):
-
-        security_scheme = HeaderTokenSecurityScheme(managers.users, user_context, AUTHORIAZATION_HEADER_NAME)
+        security_scheme = HeaderTokenSecurityScheme(managers.users, user_context)
         super().__init__(
             title=title,
             version=version,
@@ -37,6 +37,13 @@ class Librarian(FastAPI):
         self.include_router(PublicBooksRouter(managers.public_books), prefix="/public_books", tags=["Public Books"])
 
         self.add_middleware(RequestLoggingMiddleware, metric_publisher=metric_publisher)
+        self.add_middleware(
+            CORSMiddleware,
+            allow_origins=["*"],  # accept requests from any domain
+            allow_methods=["*"],  # accept any HTTP method (GET, POST, etc.)
+            allow_headers=["*"],  # accept any custom headers
+            allow_credentials=True,  # include cookies / auth headers if you really need them
+        )
 
         self.add_exception_handler(KnownException, known_exception_handler)
         self.add_exception_handler(Exception, unknown_exception_handler)
