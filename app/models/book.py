@@ -15,13 +15,13 @@ class BookStatus(str, Enum):
 
 class Book(BaseModel):
     title: str
-    cover_url: HttpUrl
+    cover_url: HttpUrl | None
     status: BookStatus = BookStatus.TO_READ
     authors: list[str] = []
     description: str = Field(default_factory=str)
     page_count: int
     current_page: int = 0
-    isbn: int | None = None
+    isbn: str | None = None
     publish_date: datetime | None = None
     edition_date: datetime | None = None
     tags: List[str] = Field(default_factory=list)

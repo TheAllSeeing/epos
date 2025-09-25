@@ -1,15 +1,20 @@
+import json
 from contextlib import contextmanager
 from dataclasses import field
 from typing import Literal, Dict
 
 import requests
+from loguru import logger
 from pydantic import JsonValue, ValidationError, BaseModel, TypeAdapter
 from requests import session
 
-from app.business_logic.exceptions import ServiceUnavailableException, ProcessingError, ResourceNotFoundException
+from app.business_logic.exceptions import ServiceUnavailableException, ProcessingError, ResourceNotFoundException, \
+    AuthenticationException
 from app.utils.stack_auth_client.config import StackAuthConfig
 from app.utils.stack_auth_client.models import StackAuthRequestHeaders, AuthenticationAccessType, StackAuthUser, \
-    StackAuthAuthenticationHeaders, StackAuthUserUpdateRequest, StackAuthUserDeletionResponse
+    StackAuthAuthenticationHeaders, StackAuthUserUpdateRequest, StackAuthUserDeletionResponse, \
+    StackAuthPaginatedResponse, StackAuthUserCreationRequest
+
 
 class StackAuthClientException(ProcessingError):
     status_code: int
@@ -36,7 +41,7 @@ class StackAuthClient:
             access_type=AuthenticationAccessType.SERVER,
             project_id=self._config.project_id,
             secret_server_key=self._config.secret_server_key,
-        ).model_dump()
+        ).model_dump(mode='json', by_alias=True, exclude_unset=True)
 
     def search_users(self, *,
                      team_id: str | None = None,
@@ -48,12 +53,12 @@ class StackAuthClient:
         return self._make_request('GET', USERS_ENDPOINT,
                                   team_id=team_id, limit=limit, cursor=cursor,
                                   order_by=order_by, desc=desc, query=query,
-                                  response_model=list[StackAuthUser])
+                                  response_model=StackAuthPaginatedResponse[StackAuthUser])
 
     def get_user(self, user_id: str) -> StackAuthUser:
         return self._make_request('GET', f'{USERS_ENDPOINT}/{user_id}', response_model=StackAuthUser)
 
-    def create_user(self, user: StackAuthUser) -> StackAuthUser:
+    def create_user(self, user: StackAuthUserCreationRequest) -> StackAuthUser:
         with self._handle_client_exceptions():
             return self._make_request('POST', USERS_ENDPOINT, body=user,
                                       response_model=StackAuthUser)
@@ -74,7 +79,12 @@ class StackAuthClient:
             **self._session.headers,
             access_token=access_token
         )
-        return self._make_request('GET', "/api/v1/users/me", headers=headers, response_model=StackAuthUser)
+        try:
+            return self._make_request('GET', "/api/v1/users/me", headers=headers, response_model=StackAuthUser)
+        except StackAuthClientException as e:
+            if e.status_code == 401:
+                raise AuthenticationException(json.loads(e.stack_auth_message)['error'])
+            raise
 
 
     @contextmanager
@@ -91,8 +101,9 @@ class StackAuthClient:
             headers: StackAuthRequestHeaders = None, body: BaseModel | None = None,
             **query_params: JsonValue
     ) -> TResponse:
+        logger.debug('Making stack auth request', method=method, uri=uri)
         try:
-            response = requests.request(
+            response = self._session.request(
                 method, self._config.hostname + uri,
                 headers=headers.model_dump(mode='json', by_alias=True, exclude_unset=True) if headers else None,
                 json=body.model_dump(mode='json', by_alias=True) if body else None,
@@ -111,6 +122,7 @@ class StackAuthClient:
                                            status_code=response.status_code, stack_auth_message=response.text)
 
         try:
+            logger.info('Made stack auth request')
             return TypeAdapter(response_model).validate_python(response.json())
         except ValidationError as e:
             raise StackAuthServerException('Received malformed output from StackAuth',

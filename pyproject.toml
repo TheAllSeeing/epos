@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "aiohttp>=3.12.13",
+    "cachetools>=6.1.0",
     "contextvars>=2.4",
     "fastapi[standard]>=0.115.13",
     "loguru>=0.7.3",

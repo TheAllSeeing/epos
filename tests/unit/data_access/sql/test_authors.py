@@ -2,15 +2,15 @@ import pytest
 from datetime import datetime
 from uuid import uuid4
 
-from app.ports.data_access.sql import AuthorsSQLDataAccess
+from app.ports.data_access.sql import AuthorsSqlDataAccess
 from app.models.author import AuthorResource
 from app.business_logic.exceptions import ResourceNotFoundException
 
 
 @pytest.fixture
 def authors_data_access(in_memory_db_engine):
-    """Create an AuthorsSQLDataAccess instance with an in-memory database."""
-    return AuthorsSQLDataAccess(in_memory_db_engine)
+    """Create an AuthorsSqlDataAccess instance with an in-memory database."""
+    return AuthorsSqlDataAccess(in_memory_db_engine)
 
 
 @pytest.fixture
@@ -25,8 +25,8 @@ def author_resource():
     )
 
 
-class TestAuthorsSQLDataAccess:
-    """Tests for AuthorsSQLDataAccess."""
+class TestAuthorsSqlDataAccess:
+    """Tests for AuthorsSqlDataAccess."""
 
     def test_create_author(self, authors_data_access, author_resource, user_id):
         """Test creating an author."""

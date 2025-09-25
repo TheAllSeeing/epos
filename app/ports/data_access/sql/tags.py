@@ -4,14 +4,14 @@ from sqlalchemy.engine import Engine
 from sqlmodel import select
 
 from app.ports.data_access.base.tags import TagsDataAccess
-from app.ports.data_access.sql.core import SQLDataAccessCore
+from app.ports.data_access.sql.user_core import SqlDataAccessUserCore
 from app.ports.data_access.sql.models.tag import DBTag
 from app.models.tag import TagResource
 
 
-class TagsSQLDataAccess(SQLDataAccessCore[TagResource, DBTag], TagsDataAccess):
+class TagsSqlDataAccess(SqlDataAccessUserCore[TagResource, DBTag], TagsDataAccess):
     def __init__(self, engine: Engine):
-        SQLDataAccessCore.__init__(self, DBTag, engine)
+        SqlDataAccessUserCore.__init__(self, DBTag, engine)
 
     def search(
         self,
@@ -19,7 +19,7 @@ class TagsSQLDataAccess(SQLDataAccessCore[TagResource, DBTag], TagsDataAccess):
         *,
         include_deleted: bool = False,
         name: str | None = None,
-        collection_id: int | None = None,
+        collection_id: str | None = None,
     ) -> Sequence[TagResource]:
         with self._session() as session:
             stmt = select(DBTag)

@@ -11,12 +11,12 @@ class PublicBooksRouter(APIRouter):
     """Router for public books endpoints."""
 
     def __init__(self, manager: PublicBookManager):
-        super().__init__()
+        super().__init__(tags=['Public Books'])
         self._manager = manager
         self._register_routes()
 
     def _register_routes(self):
-        self.get("")(self._search_books)
+        self.get("/")(self._search_books)
 
     async def _search_books(
         self,
@@ -32,20 +32,16 @@ class PublicBooksRouter(APIRouter):
         At least one of title, author, or isbn must be provided.
         If isbn is provided, title and author must not be provided.
         """
-        try:
-            if not any([title, author, isbn]):
-                raise BadInputException("At least one search parameter (title, author, or isbn) must be provided")
-            
-            if isbn and (title or author):
-                raise BadInputException("ISBN cannot be used with other search parameters")
-            
-            return await self._manager.search_books(
-                title=title,
-                author=author,
-                isbn=isbn,
-                skip=skip,
-                limit=limit,
-            )
-        except ValueError as e:
-            # Convert ValueError to HTTPException
-            raise HTTPException(status_code=422, detail=str(e))
+        if not any([title, author, isbn]):
+            raise BadInputException("At least one search parameter (title, author, or isbn) must be provided")
+
+        if isbn and (title or author):
+            raise BadInputException("ISBN cannot be used with other search parameters")
+
+        return await self._manager.search_books(
+            title=title,
+            author=author,
+            isbn=isbn,
+            skip=skip,
+            limit=limit,
+        )

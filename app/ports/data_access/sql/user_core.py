@@ -9,12 +9,12 @@ from sqlmodel import select, Session, SQLModel
 from loguru import logger
 
 from app.business_logic.exceptions import ResourceNotFoundException, ConflictException
-from app.ports.data_access.base.base_crud import CrudDataAccess
-from app.ports.data_access.sql.models.base_resource import DBBaseResource
+from app.ports.data_access.base.base_crud import UserCrudDataAccess
+from app.ports.data_access.sql.models.base_resource import DBBaseUserResource
 from app.models.base_resource import BaseResource
 
 
-class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](CrudDataAccess[TResource], ABC):
+class SqlDataAccessUserCore[TResource: BaseResource, TDBResource: DBBaseUserResource](UserCrudDataAccess[TResource], ABC):
     """Shared CRUD implementation for SQLModel resources."""
 
     def __init__(self, model: type[TDBResource], engine: Engine):
@@ -24,7 +24,6 @@ class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](Cr
     def create(self, user_id: str, instance: TResource) -> TResource:
         logger.debug(f"Creating resource of type {self._model.__name__}", user_id=user_id, resource_type=self._model.__name__)
         db_instance = self._build_db_instance_from_resource(user_id, instance)
-        self._model.model_validate(db_instance)
         with self._session() as session:
             session.add(db_instance)
 
@@ -36,11 +35,10 @@ class SQLDataAccessCore[TResource: BaseResource, TDBResource: DBBaseResource](Cr
             logger.info(f"Created resource of type {self._model.__name__}", user_id=user_id, resource_id=db_instance.id, resource_type=self._model.__name__)
             return self._build_resource_from_db(db_instance)
 
-    def update(self, user_id: str, id_, updated_instance: str) -> TResource | None:
+    def update(self, user_id: str, id_, updated_instance: TResource) -> TResource | None:
         logger.debug(f"Updating resource of type {self._model.__name__}", user_id=user_id, resource_id=id_, resource_type=self._model.__name__)
         with self._session() as session:
             db_value = self._build_db_instance_from_resource(user_id, updated_instance)
-            self._model.model_validate(db_value)
             updated_db_instance = session.merge(db_value)
             if updated_db_instance in session.new:
                 raise ResourceNotFoundException('Tried to update a non-existing resource.', ref=id_)

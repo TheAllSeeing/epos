@@ -3,13 +3,13 @@ from typing import Sequence
 from contextvars import ContextVar
 from fastapi import Query, APIRouter
 
-from app.business_logic.managers.tag_manager import TagManager
+from app.business_logic.managers.tag_manager import TagsManager
 from app.business_logic.user_authorization import UserAuthorization
 from app.models.tag import Tag, TagResource
 
 
 class TagsRouter(APIRouter):
-    def __init__(self, manager: TagManager, user_context: ContextVar):
+    def __init__(self, manager: TagsManager, user_context: ContextVar):
         super().__init__()
         self._manager = manager
         self._user_context = user_context
@@ -18,9 +18,9 @@ class TagsRouter(APIRouter):
     def _register_routes(self):
         self.post("/")(self._create)
         self.get("/")(self._search)
-        self.put("/{id_}")(self._update)
-        self.get("/{id_}")(self._get)
-        self.delete("/{id_}")(self._delete)
+        self.put("/{id_}/")(self._update)
+        self.get("/{id_}/")(self._get)
+        self.delete("/{id_}/")(self._delete)
 
     async def _create(self, payload: Tag, user_id: str) -> TagResource:
         return self._manager.create(user_id, payload, user_auth=self.auth_context)
@@ -31,15 +31,16 @@ class TagsRouter(APIRouter):
     async def _get(self, id_: str, user_id: str) -> TagResource:
         return self._manager.get(user_id, id_, user_auth=self.auth_context)
 
-    async def _delete(self, id_: str, user_id: str) -> TagResource:
-        return self._manager.delete(user_id, id_, user_auth=self.auth_context)
+    async def _delete(self, id_: str, user_id: str, cascade: bool = Query(False)) -> TagResource:
+        return self._manager.delete(user_id, id_, cascade=cascade, user_auth=self.auth_context)
 
     async def _search(
             self,
             user_id: str,
             *,
-            name: str | None = None,
-            collection_id: int | None = Query(None),
+            name: str | None = Query(None),
+            collection_id: str | None = Query(None),
+            is_preset: bool | None = Query(None),
             include_deleted: bool = Query(False),
     ) -> Sequence[TagResource]:
         return self._manager.search(
@@ -47,6 +48,7 @@ class TagsRouter(APIRouter):
             name=name,
             collection_id=collection_id,
             include_deleted=include_deleted,
+            is_preset=is_preset,
             user_auth=self.auth_context
         )
 

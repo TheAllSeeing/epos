@@ -12,8 +12,8 @@ from app.ports.data_access.sql.models.user import DBUser
 from app.models.user import UserResource, UserCreationRequest, UserUpdateRequest
 
 
-class UsersSQLDataAccess(UsersDataAccess):
-    """SQL implementation of the users data access."""
+class UsersSqlDataAccess(UsersDataAccess):
+    """Sql implementation of the users data access."""
 
     def __init__(self, engine: Engine, crypt_context: CryptContext):
         self._engine = engine

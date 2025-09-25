@@ -14,7 +14,7 @@ from tests.unit.book_providers import MockPublicBookProvider
 from tests.unit.business_logic.managers.mocks import (
     MockAuthorManager,
     MockBookManager,
-    MockTagManager,
+    MockTagsManager,
     MockTagCollectionManager,
     MockUserManager,
 )
@@ -65,7 +65,7 @@ def mock_managers(mock_public_book_provider):
     return Managers(
         authors=MockAuthorManager(),
         books=MockBookManager(),
-        tags=MockTagManager(),
+        tags=MockTagsManager(),
         tag_collections=MockTagCollectionManager(),
         users=MockUserManager(),
         public_books=PublicBookManager(book_provider=mock_public_book_provider),
@@ -386,7 +386,7 @@ class TestApp:
             "color": "#FF5733",
         }
         response = client.post(
-            f"/users/{user_id}/tag_collections",
+            f"/users/{user_id}/tag-collections",
             json=collection_data,
             headers=auth_headers,
         )
@@ -397,7 +397,7 @@ class TestApp:
 
         # Get the tag collection
         response = client.get(
-            f"/users/{user_id}/tag_collections/{collection_id}",
+            f"/users/{user_id}/tag-collections/{collection_id}",
             headers=auth_headers,
         )
         assert response.status_code == 200
@@ -411,7 +411,7 @@ class TestApp:
             "color": "#33FF57",
         }
         response = client.put(
-            f"/users/{user_id}/tag_collections/{collection_id}",
+            f"/users/{user_id}/tag-collections/{collection_id}",
             json=updated_collection_data,
             headers=auth_headers,
         )
@@ -422,7 +422,7 @@ class TestApp:
 
         # Delete the tag collection
         response = client.delete(
-            f"/users/{user_id}/tag_collections/{collection_id}",
+            f"/users/{user_id}/tag-collections/{collection_id}",
             headers=auth_headers,
         )
         assert response.status_code == 200

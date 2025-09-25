@@ -5,7 +5,7 @@ from sqlmodel import SQLModel, create_engine, Session
 
 @pytest.fixture
 def in_memory_db_engine() -> Engine:
-    """Create an in-memory SQLite database engine for testing."""
+    """Create an in-memory Sqlite database engine for testing."""
     engine = create_engine("sqlite:///:memory:", echo=False)
     SQLModel.metadata.create_all(engine)
     return engine

@@ -14,15 +14,14 @@ class StackAuthUsersDataAccess(UsersDataAccess):
     def search(self, *, display_name: str = None, email: str = None) -> Sequence[UserResource]:
         results = []
         if display_name:
-            results = self._stack_auth_client.search_users(query=display_name)
+            results = self._stack_auth_client.search_users(query=display_name).items
         if email:
-            results += self._stack_auth_client.search_users(query=email)
+            results += self._stack_auth_client.search_users(query=email).items
 
         if not email and not display_name:
-            results = self._stack_auth_client.search_users()
+            results = self._stack_auth_client.search_users().items
 
-        return results
-
+        return [self._convert_stack_auth_user(user) for user in results]
 
     def create(self, user_creation_request: UserCreationRequest) -> UserResource:
         self._stack_auth_client.create_user(StackAuthUserCreationRequest(
@@ -38,7 +37,6 @@ class StackAuthUsersDataAccess(UsersDataAccess):
     def delete(self, id_: str) -> UserResource:
         pass
 
-
     def _convert_stack_auth_user(self, stack_auth_user: StackAuthUser) -> UserResource:
         return UserResource(
             id=stack_auth_user.id,
@@ -46,5 +44,5 @@ class StackAuthUsersDataAccess(UsersDataAccess):
             role=stack_auth_user.server_metadata.role,
             display_name=stack_auth_user.display_name,
             last_login_date=datetime.fromtimestamp(stack_auth_user.last_active_at_millis // 1000),
-            sign_up_date=datetime.fromtimestamp(stack_auth_user.sign_up_at_millis // 1000),
+            sign_up_date=datetime.fromtimestamp(stack_auth_user.signed_up_at_millis // 1000),
         )

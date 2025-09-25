@@ -7,7 +7,7 @@ from app.business_logic.exceptions import ResourceNotFoundException, ConflictExc
 from app.business_logic.managers.author_manager import AuthorManager
 from app.business_logic.managers.book_manager import BookManager
 from app.business_logic.managers.tag_collection_manager import TagCollectionManager
-from app.business_logic.managers.tag_manager import TagManager
+from app.business_logic.managers.tag_manager import TagsManager
 from app.business_logic.managers.user_manager import UserManager
 from app.business_logic.user_authorization import UserAuthorization
 from app.models.author import Author, AuthorResource
@@ -171,53 +171,6 @@ class MockBookManager(BookManager):
                 result.append(book)
         return result
 
-    def add_chapter(self, user_id: str, book_id: str, chapter: Chapter, *, user_auth: UserAuthorization) -> ChapterResource:
-        """Add a chapter to a book."""
-        user_auth.validate_allowed_target_user(user_id)
-        book = self.get(user_id, book_id, user_auth=user_auth)
-        existing_chapters = self.search_chapters(user_id, book_id, user_auth=user_auth)
-
-        # Validate end page doesn't exceed book's page count
-        if chapter.end_page > book.page_count:
-            raise ValueError(f"Chapter end page ({chapter.end_page}) exceeds book's page count ({book.page_count})")
-
-        # Check for conflicts with existing chapters
-        sorted_chapters = sorted(existing_chapters,
-                                 key=lambda ch: (self._section_order(ch.section), ch.end_page))
-        previous_end_page = 0
-        for existing in sorted_chapters:
-            if previous_end_page < chapter.end_page <= existing.end_page:
-                raise ValueError(f"Chapter end page conflicts with existing chapter (end page: {existing.end_page})")
-            previous_end_page = existing.end_page
-
-        chapter_resource = ChapterResource(
-            **chapter.model_dump(),
-            id=str(uuid4()),
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
-            is_deleted=False
-        )
-
-        if user_id not in self.chapters:
-            self.chapters[user_id] = {}
-        if book_id not in self.chapters[user_id]:
-            self.chapters[user_id][book_id] = {}
-
-        self.chapters[user_id][book_id][chapter_resource.id_] = chapter_resource
-        return chapter_resource
-
-    def remove_chapter(self, user_id: str, book_id: str, chapter_id: str, *, user_auth: UserAuthorization) -> ChapterResource:
-        """Remove a chapter from a book."""
-        user_auth.validate_allowed_target_user(user_id)
-        if (user_id not in self.chapters or
-                book_id not in self.chapters.get(user_id, {}) or
-                chapter_id not in self.chapters[user_id][book_id]):
-            raise ResourceNotFoundException('Chapter not found.', ref=chapter_id)
-
-        chapter = self.chapters[user_id][book_id][chapter_id]
-        chapter.is_deleted = True
-        return chapter
-
     def search_chapters(self, user_id: str, book_id: str, *, user_auth: UserAuthorization) -> Sequence[ChapterResource]:
         """Get all chapters for a book."""
         user_auth.validate_allowed_target_user(user_id)
@@ -226,10 +179,10 @@ class MockBookManager(BookManager):
 
         chapters = list(self.chapters[user_id][book_id].values())
         chapters = [c for c in chapters if not c.is_deleted]
-        return sorted(chapters, key=lambda ch: (self._section_order(ch.section), ch.end_page))
+        return sorted(chapters, key=lambda ch: (self._get_section_order(ch.section), ch.end_page))
 
 
-class MockTagManager(TagManager):
+class MockTagsManager(TagsManager):
     """Custom mock implementation of TagManager for testing."""
 
     def __init__(self):
@@ -289,7 +242,7 @@ class MockTagManager(TagManager):
         tag.is_deleted = True
         return tag
 
-    def search(self, user_id: str, *, name: str | None = None, collection_id: int | None = None, include_deleted: bool = False, user_auth: UserAuthorization) -> \
+    def search(self, user_id: str, *, name: str | None = None, collection_id: str | None = None, include_deleted: bool = False, user_auth: UserAuthorization) -> \
     Sequence[TagResource]:
         user_auth.validate_allowed_target_user(user_id)
         """Search for tag resources."""

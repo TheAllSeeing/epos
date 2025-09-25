@@ -4,7 +4,7 @@ from typing import List, Dict, Any
 from urllib.parse import quote
 
 from loguru import logger
-from pydantic import HttpUrl
+from pydantic import HttpUrl, JsonValue
 
 from app.ports.book_providers.google_books.config import GoogleBooksConfig
 from app.ports.book_providers.public_book_provider import PublicBookProvider
@@ -30,7 +30,7 @@ class GoogleApiBookProvider(PublicBookProvider):
             query += f"intitle:{quote(title)}"
         return await self._execute_search(query, skip, limit)
 
-    async def search_by_isbn(self, isbn: str) -> PublicBookResource | None:
+    async def search_by_isbn(self, isbn: str) -> list[PublicBookResource] | None:
         """
         Search for a book by ISBN using the Google Books API.
 
@@ -43,11 +43,7 @@ class GoogleApiBookProvider(PublicBookProvider):
         logger.debug(f"Searching for book with ISBN: {isbn}")
         query = f"isbn:{quote(isbn)}"
         results = await self._execute_search(query, 0, 1)
-
-        if not results:
-            raise ResourceNotFoundException('No book found matching ISBN', ref=isbn)
-
-        return results[0]
+        return results
 
     async def _execute_search(self, query: str, skip: int, limit: int | None) -> List[PublicBookResource]:
         """
@@ -70,17 +66,9 @@ class GoogleApiBookProvider(PublicBookProvider):
         if self.api_key:
             url += f"&key={self.api_key}"
 
-        # Check if aiohttp is available
-        if aiohttp is None:
-            timestamp = datetime.now().isoformat()
-            raise ServiceUnavailableException(
-                message="Google Books API client library (aiohttp) is not available",
-                service_name="Google Books API",
-                timestamp=timestamp
-            )
-
         try:
             async with aiohttp.ClientSession() as session:
+                logger.debug('Making Google Books request', url=url)
                 async with session.get(url) as response:
                     response_data = await response.json()
                     if response.status != 200:
@@ -117,11 +105,7 @@ class GoogleApiBookProvider(PublicBookProvider):
         volume_info = item.get("volumeInfo", {})
 
         # Extract ISBN if available
-        isbn = None
-        for identifier in volume_info.get("industryIdentifiers", []):
-            if identifier.get("type") in ["ISBN_10", "ISBN_13"]:
-                isbn = identifier.get("identifier")
-                break
+        isbn = self._extract_isbn_from_google_book(volume_info)
 
         # Extract publish date if available
         publish_date = None
@@ -151,13 +135,19 @@ class GoogleApiBookProvider(PublicBookProvider):
                     logger.warning(f"Invalid cover URL: {cover_url_str}")
 
         return PublicBookResource(
-            id=item.get("id", ""),
             title=volume_info.get("title", "Unknown Title"),
             authors=volume_info.get("authors", []),
             description=volume_info.get("description", ""),
-            page_count=volume_info.get("pageCount"),
+            page_count=volume_info.get("pageCount") or 1,
             isbn=isbn,
             publish_date=publish_date,
             cover_url=cover_url,
             publisher=volume_info.get("publisher")
         )
+
+    @staticmethod
+    def _extract_isbn_from_google_book(volume_info: dict[str, JsonValue]) -> str | None:
+        book_identifiers = volume_info.get("industryIdentifiers", [])
+        isbn13 = next(iter([id_ for id_ in book_identifiers if id_.get("type") == "ISBN_13"]), {}).get('identifier')
+        isbn10 = next(iter([id_ for id_ in book_identifiers if id_.get("type") == "ISBN_10"]), {}).get('identifier')
+        return isbn13 or isbn10

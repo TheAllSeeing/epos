@@ -135,7 +135,7 @@ class MockBooksDataAccess(BooksDataAccess):
         self.chapters[user_id][book_id][chapter.id_] = chapter
         return chapter
 
-    def remove_chapter(self, user_id: str, book_id: str, chapter_id: int) -> ChapterResource:
+    def remove_chapter(self, user_id: str, book_id: str, chapter_id: str) -> ChapterResource:
         if (user_id in self.chapters and
                 book_id in self.chapters.get(user_id, {}) and
                 chapter_id in self.chapters[user_id][book_id]):
@@ -241,7 +241,7 @@ class MockTagsDataAccess(TagsDataAccess):
         raise ResourceNotFoundException('Tag not found.', ref=id_)
 
     def search(self, user_id: str, *, include_deleted: bool = False, name: str | None = None,
-               collection_id: int | None = None) -> Sequence[TagResource]:
+               collection_id: str | None = None) -> Sequence[TagResource]:
         if user_id not in self.tags:
             raise ResourceNotFoundException('No such user', ref=user_id)
 

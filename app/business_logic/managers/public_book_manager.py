@@ -42,12 +42,11 @@ class PublicBookManager:
             raise BadInputException("ISBN cannot be used with other search parameters")
 
         if isbn:
-            logger.info(f"Searching for book with ISBN: {isbn}")
-            result = await self.book_provider.search_by_isbn(isbn)
-            return [result] if result else []
+            logger.debug(f"Searching for book by ISBN", isbn=isbn)
+            return await self.book_provider.search_by_isbn(isbn)
 
         if title or author:
-            logger.info(f"Searching for books", title=title, author=author)
+            logger.debug("Searching for books", title=title, author=author)
             return await self.book_provider.search_by_author_and_title(author, title, skip, limit)
 
         raise BadInputException("At least one search parameter (title, author, or isbn) must be provided")

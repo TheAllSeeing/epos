@@ -17,5 +17,6 @@ class Chapter(BaseModel):
     end_page: PositiveInt
 
 
-class ChapterResource(BaseResource, Chapter):
+# Deprecated, should be replaced with Chapter
+class ChapterResource(Chapter):
     pass

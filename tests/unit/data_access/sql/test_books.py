@@ -2,7 +2,7 @@ import pytest
 from datetime import datetime
 from uuid import uuid4
 
-from app.ports.data_access.sql import BooksSQLDataAccess
+from app.ports.data_access.sql import BooksSqlDataAccess
 from app.models.book import BookResource, BookStatus
 from app.models.chapter import ChapterResource, ChapterSection
 from app.business_logic.exceptions import ResourceNotFoundException
@@ -10,8 +10,8 @@ from app.business_logic.exceptions import ResourceNotFoundException
 
 @pytest.fixture
 def books_data_access(in_memory_db_engine):
-    """Create a BooksSQLDataAccess instance with an in-memory database."""
-    return BooksSQLDataAccess(in_memory_db_engine)
+    """Create a BooksSqlDataAccess instance with an in-memory database."""
+    return BooksSqlDataAccess(in_memory_db_engine)
 
 
 @pytest.fixture
@@ -43,8 +43,8 @@ def chapter_resource():
     )
 
 
-class TestBooksSQLDataAccess:
-    """Tests for BooksSQLDataAccess."""
+class TestBooksSqlDataAccess:
+    """Tests for BooksSqlDataAccess."""
 
     def test_create_book(self, books_data_access, book_resource, user_id):
         """Test creating a book."""

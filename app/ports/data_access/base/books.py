@@ -1,14 +1,12 @@
-
-
 from abc import abstractmethod
 from typing import Sequence
 
-from app.ports.data_access.base.base_crud import CrudDataAccess
+from app.ports.data_access.base.base_crud import UserCrudDataAccess
 from app.models.book import BookResource, BookStatus
 from app.models.chapter import ChapterResource
 
 
-class BooksDataAccess(CrudDataAccess[BookResource]):
+class BooksDataAccess(UserCrudDataAccess[BookResource]):
     @abstractmethod
     def search(
         self,
@@ -43,7 +41,17 @@ class BooksDataAccess(CrudDataAccess[BookResource]):
         self,
         user_id: str,
         book_id: str,
-        chapter_id: int,
+        chapter_id: str,
     ) -> ChapterResource:
         """Remove a chapter from the book."""
+        ...
+
+    @abstractmethod
+    def update_chapters(
+        self,
+        user_id: str,
+        book_id: str,
+        chapters: Sequence[ChapterResource]
+    ) -> Sequence[ChapterResource]:
+        """Update all chapters of a book."""
         ...

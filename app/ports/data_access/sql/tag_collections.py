@@ -4,12 +4,12 @@ from sqlalchemy.engine import Engine
 from sqlmodel import select
 
 from app.ports.data_access.sql.models.tag_collection import DBTagCollection
-from app.ports.data_access.sql.core import SQLDataAccessCore
+from app.ports.data_access.sql.user_core import SqlDataAccessUserCore
 from app.ports.data_access.base.tag_collections import TagCollectionsDataAccess
 from app.models.tag_collection import TagCollectionResource
 
 
-class TagCollectionsSQLDataAccess(SQLDataAccessCore[TagCollectionResource, DBTagCollection], TagCollectionsDataAccess):
+class TagCollectionsSqlDataAccess(SqlDataAccessUserCore[TagCollectionResource, DBTagCollection], TagCollectionsDataAccess):
     def __init__(self, engine: Engine):
         super().__init__(DBTagCollection, engine)
 
@@ -47,7 +47,7 @@ class TagCollectionsSQLDataAccess(SQLDataAccessCore[TagCollectionResource, DBTag
             id=resource.id_,
             user_id=user_id,
             name=resource.name,
-            color=resource.color,
+            color=str(resource.color),
             created_at=resource.created_at,
             updated_at=resource.updated_at,
             is_deleted=resource.is_deleted

@@ -2,11 +2,11 @@ from typing import Sequence
 
 from loguru import logger
 
-from app.ports.security_provider.security_provider import SecurityProvider
 from app.business_logic.exceptions import ConflictException
 from app.business_logic.user_authorization import UserAuthorization
-from app.ports.data_access.base.users import UsersDataAccess
 from app.models.user import UserCreationRequest, UserUpdateRequest, UserResource
+from app.ports.data_access.base.users import UsersDataAccess
+from app.ports.security_provider.security_provider import SecurityProvider
 
 
 class UserManager:

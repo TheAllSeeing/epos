@@ -4,12 +4,12 @@ from sqlalchemy.engine import Engine
 from sqlmodel import select
 
 from app.ports.data_access.sql.models.author import DBAuthor
-from app.ports.data_access.sql.core import SQLDataAccessCore
+from app.ports.data_access.sql.user_core import SqlDataAccessUserCore
 from app.ports.data_access.base.authors import AuthorsDataAccess
 from app.models.author import AuthorResource
 
 
-class AuthorsSQLDataAccess(SQLDataAccessCore[AuthorResource, DBAuthor], AuthorsDataAccess):
+class AuthorsSqlDataAccess(SqlDataAccessUserCore[AuthorResource, DBAuthor], AuthorsDataAccess):
     def __init__(self, engine: Engine):
         super().__init__(DBAuthor, engine)
 

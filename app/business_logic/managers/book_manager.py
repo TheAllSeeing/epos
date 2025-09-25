@@ -1,7 +1,9 @@
+from collections import Counter
 from datetime import datetime
 from typing import Sequence
 from uuid import uuid4
 
+from app.business_logic.exceptions import BadInputException
 from app.business_logic.user_authorization import UserAuthorization
 from app.ports.data_access.base.books import BooksDataAccess
 from app.models.book import BookResource, Book
@@ -44,57 +46,76 @@ class BookManager:
         return self._data_access.delete(user_id, id_)
 
     def search(
-        self, user_id: str, *, title: str | None = None, status: str | None = None, tag: str | None = None, 
+        self, user_id: str, *, title: str | None = None, status: str | None = None, tag: str | None = None,
         author: str | None = None, include_deleted: bool = False, user_auth: UserAuthorization
     ) -> Sequence[BookResource]:
         user_auth.validate_allowed_target_user(user_id)
         return self._data_access.search(
-            user_id, 
-            include_deleted=include_deleted, 
-            title=title, 
+            user_id,
+            include_deleted=include_deleted,
+            title=title,
             status=status,
             tag=tag,
             author=author
         )
 
-    def add_chapter(self, user_id: str, book_id: str, chapter: Chapter, *, user_auth: UserAuthorization) -> ChapterResource:
+    def search_chapters(self, user_id: str, book_id: str, *, user_auth: UserAuthorization) -> Sequence[ChapterResource]:
+        user_auth.validate_allowed_target_user(user_id)
+        chapters = self._data_access.get_chapters(user_id, book_id)
+        return sorted(chapters, key=lambda ch: (self._get_section_order(ch.section), ch.end_page))
+
+
+    def update_chapters(
+        self,
+        user_id: str,
+        book_id: str,
+        chapters: Sequence[Chapter],
+        *,
+        user_auth: UserAuthorization
+    ) -> Sequence[ChapterResource]:
         user_auth.validate_allowed_target_user(user_id)
         book = self.get(user_id, book_id, user_auth=user_auth)
-        existing_chapters = self._data_access.get_chapters(user_id, book_id)
 
-        # Validate end page doesn't exceed book's page count
-        if chapter.end_page > book.page_count:
-            raise ValueError(f"Chapter end page ({chapter.end_page}) exceeds book's page count ({book.page_count})")
+        self._validate_chapter_list(book, chapters)
 
-        # Check for conflicts with existing chapters
-        sorted_chapters = sorted(existing_chapters, 
-                               key=lambda ch: (self._section_order(ch.section), ch.end_page))
-        previous_end_page = 0
-        for existing in sorted_chapters:
-            if previous_end_page < chapter.end_page <= existing.end_page:
-                raise ValueError(f"Chapter end page conflicts with existing chapter (end page: {existing.end_page})")
-            previous_end_page = existing.end_page
+        chapter_resources = [
+            ChapterResource(**chapter.model_dump())
+            for chapter in chapters
+        ]
 
-        chapter_resource = ChapterResource(
+        return self._data_access.update_chapters(user_id, book_id, chapter_resources)
+
+
+    def _get_updated_chapter_resource(self, chapter: Chapter, existing_chapter: ChapterResource | None):
+        if existing_chapter:
+            return ChapterResource(
+                **chapter.model_dump(),
+                id=str(uuid4()),
+                created_at=existing_chapter.created_at,
+                updated_at=datetime.now() if chapter != Chapter(**existing_chapter) else existing_chapter.updated_at,
+                is_deleted=False
+            )
+        return ChapterResource(
             **chapter.model_dump(),
             id=str(uuid4()),
             created_at=datetime.now(),
             updated_at=datetime.now(),
             is_deleted=False
         )
-        return self._data_access.add_chapter(user_id, book_id, chapter_resource)
-
-    def remove_chapter(self, user_id: str, book_id: str, chapter_id: str, *, user_auth: UserAuthorization) -> ChapterResource:
-        user_auth.validate_allowed_target_user(user_id)
-        return self._data_access.remove_chapter(user_id, book_id, chapter_id)
-
-    def search_chapters(self, user_id: str, book_id: str, *, user_auth: UserAuthorization) -> Sequence[ChapterResource]:
-        user_auth.validate_allowed_target_user(user_id)
-        chapters = self._data_access.get_chapters(user_id, book_id)
-        return sorted(chapters, key=lambda ch: (self._section_order(ch.section), ch.end_page))
 
     @staticmethod
-    def _section_order(section: ChapterSection) -> int:
+    def _validate_chapter_list(book: Book, chapters: Sequence[Chapter]) -> None:
+        end_pages = [ch.end_page for ch in chapters]
+        duplicates = [item for item, count in Counter(end_pages).items() if count > 1]
+        if duplicates:
+            raise BadInputException(f"Duplicate chapter end pages found: {duplicates}")
+
+        for chapter in chapters:
+            if chapter.end_page > book.page_count:
+                raise BadInputException(f"Chapter end page ({chapter.end_page}) exceeds book's page count ({book.page_count})")
+
+    @staticmethod
+    def _get_section_order(section: ChapterSection) -> int:
         order = {
             ChapterSection.FRONTMATTER: 0,
             ChapterSection.MAINMATTER: 1,

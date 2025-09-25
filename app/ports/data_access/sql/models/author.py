@@ -1,7 +1,7 @@
-from app.ports.data_access.sql.models.base_resource import DBBaseResource
+from app.ports.data_access.sql.models.base_resource import DBBaseUserResource
 
 
-class DBAuthor(DBBaseResource, table=True):
+class DBAuthor(DBBaseUserResource, table=True):
     __tablename__ = 'authors'
 
     name: str

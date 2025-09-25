@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from app.business_logic.exceptions import ResourceNotFoundException
-from app.business_logic.managers.tag_manager import TagManager
+from app.business_logic.managers.tag_manager import TagsManager
 from app.models.tag import Tag
 from tests.unit.data_access.mocks import MockTagsDataAccess
 
@@ -19,7 +19,7 @@ def mock_tags_data_access():
 @pytest.fixture
 def tag_manager(mock_tags_data_access):
     """Create a tag manager with a mock data access."""
-    return TagManager(mock_tags_data_access)
+    return TagsManager(mock_tags_data_access)
 
 
 @pytest.fixture

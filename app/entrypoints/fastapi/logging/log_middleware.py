@@ -54,7 +54,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
     def _publish_response_success_metric(self, request: Request, response, transaction_id: str, process_time: float) -> None:
         metric = Metric(
             type=MetricType.RESPONSE,
-            detail=f"Request completed in {process_time:.4f}s",
+            detail=f"Request completed",
             transaction_id=transaction_id,
             method=request.method,
             url=str(request.url),

@@ -19,12 +19,11 @@ class BooksRouter(APIRouter):
     def _register_routes(self):
         self.post("/")(self._create)
         self.get("/",)(self._search)
-        self.put("/{id_}")(self._update)
-        self.get("/{id_}")(self._get)
-        self.delete("/{id_}")(self._delete)
-        self.get("/{id_}/chapters")(self._get_chapters)
-        self.post("/{id_}/chapters")(self._add_chapter)
-        self.delete("/{id_}/chapters/{chapter_id}")(self._remove_chapter)
+        self.put("/{id_}/")(self._update)
+        self.get("/{id_}/")(self._get)
+        self.delete("/{id_}/")(self._delete)
+        self.get("/{id_}/chapters/")(self._get_chapters)
+        self.put("/{id_}/chapters/")(self._update_chapters)
 
 
     async def _create(self, payload: Book, user_id: str) -> BookResource:
@@ -48,7 +47,7 @@ class BooksRouter(APIRouter):
             tag: str | None = Query(None),
             author: str | None = Query(None),
             include_deleted: bool = Query(False),
-    ) -> Sequence[Book]:
+    ) -> Sequence[BookResource]:
         return self._manager.search(
             user_id, 
             title=title, 
@@ -59,23 +58,25 @@ class BooksRouter(APIRouter):
             user_auth=self._auth_context
         )
 
-    # Chapter management endpoints
     async def _get_chapters(
             self,
             id_: str,
-            include_deleted: bool = Query(False),
             user_id: str = None,
     ) -> Sequence[ChapterResource]:
         return self._manager.search_chapters(user_id, id_, user_auth=self._auth_context)
 
-    async def _add_chapter(self, id_: str, chapter: Chapter, user_id: str) -> ChapterResource:
-        try:
-            return self._manager.add_chapter(user_id, id_, chapter, user_auth=self._auth_context)
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e))
-
-    async def _remove_chapter(self, id_: str, chapter_id: str, user_id: str) -> ChapterResource:
-        return self._manager.remove_chapter(user_id, id_, chapter_id, user_auth=self._auth_context)
+    async def _update_chapters(
+        self,
+        id_: str,
+        user_id: str,
+        chapters: list[Chapter]
+    ) -> Sequence[ChapterResource]:
+        return self._manager.update_chapters(
+            user_id,
+            id_,
+            chapters,
+            user_auth=self._auth_context
+        )
 
     @property
     def _auth_context(self):

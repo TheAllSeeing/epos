@@ -3,8 +3,8 @@ from dataclasses import dataclass, asdict, field
 from datetime import datetime
 from typing import dataclass_transform
 
-from fastapi.encoders import jsonable_encoder
 from pydantic import JsonValue
+from pydantic_core import to_jsonable_python
 
 
 @dataclass
@@ -23,7 +23,11 @@ class KnownException(Exception):
         dataclass(kw_only=True)(cls)
 
     def __str__(self):
-        return self.message + '\n' + json.dumps(jsonable_encoder(self.extra_info), indent=4)
+        result = self.message
+        if self.extra_info:
+            result += '\n'
+            result += json.dumps(self.extra_info, indent=4, default=to_jsonable_python)
+        return result
 
 
 class ResourceNotFoundException(KnownException):
@@ -40,6 +44,10 @@ class AuthenticationException(KnownException):
 class UnauthorizedAccessException(KnownException):
     current_user: str
     target_user: str | None = None
+
+
+class ForbiddenActionException(KnownException):
+    pass
 
 class BadInputException(KnownException):
     pass

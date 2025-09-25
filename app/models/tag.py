@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models.base_resource import BaseResource
 
@@ -9,4 +9,4 @@ class Tag(BaseModel):
 
 
 class TagResource(BaseResource, Tag):
-    pass
+    is_preset: bool = Field(default=False)

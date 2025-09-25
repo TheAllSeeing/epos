@@ -18,9 +18,9 @@ class TagCollectionsRouter(APIRouter):
     def _register_routes(self):
         self.post("/")(self._create)
         self.get("/")(self._search)
-        self.put("/{id_}")(self._update)
-        self.get("/{id_}")(self._get)
-        self.delete("/{id_}")(self._delete)
+        self.put("/{id_}/")(self._update)
+        self.get("/{id_}/")(self._get)
+        self.delete("/{id_}/")(self._delete)
 
     async def _create(self, payload: TagCollection, user_id: str) -> TagCollectionResource:
         return self._manager.create(user_id, payload, user_auth=self.auth_context)

@@ -12,7 +12,7 @@ class PublicBookProvider(ABC):
         ...
 
     @abstractmethod
-    async def search_by_isbn(self, isbn: str) -> PublicBookResource | None:
+    async def search_by_isbn(self, isbn: str) -> list[PublicBookResource] | None:
         """
         Search for a book by ISBN.
 

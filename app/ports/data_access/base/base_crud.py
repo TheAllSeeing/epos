@@ -7,7 +7,7 @@ from typing import Sequence
 from app.models.base_resource import BaseResource
 
 
-class CrudDataAccess[TResource: BaseResource](ABC):
+class UserCrudDataAccess[TResource: BaseResource](ABC):
     """Resource‑agnostic CRUD+search contract."""
 
     @abstractmethod

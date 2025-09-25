@@ -24,5 +24,5 @@ class UserResourcesRouter(APIRouter):
 
         self.include_router(books_router, prefix="/books", tags=["Books"])
         self.include_router(authors_router, prefix='/authors', tags=["Authors"])
-        self.include_router(tag_collections_router, prefix='/tag_collections', tags=["Tag Collections"])
+        self.include_router(tag_collections_router, prefix='/tag-collections', tags=["Tag Collections"])
         self.include_router(tags_router, prefix='/tags', tags=["Tags"])

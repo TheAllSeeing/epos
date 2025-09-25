@@ -5,7 +5,6 @@ from pydantic import BaseModel, Field, HttpUrl
 
 class PublicBook(BaseModel):
     """Model representing a public book from an external API."""
-    id: str
     title: str
     authors: List[str] = Field(default_factory=list)
     description: str = Field(default_factory=str)

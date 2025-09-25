@@ -1,18 +1,19 @@
 from typing import Sequence
+from uuid import uuid4
 
 from sqlalchemy.engine import Engine
-from sqlmodel import select
+from sqlmodel import select, delete
 
-from app.ports.data_access.sql.core import SQLDataAccessCore
-from app.ports.data_access.sql.models.book import DBBook, DBBookTagLink, DBBookAuthorsLink
-from app.ports.data_access.base.books import BooksDataAccess
 from app.business_logic.exceptions import ConflictException
-from app.ports.data_access.sql.models.chapter import DBChapter
 from app.models.book import BookResource, BookStatus
 from app.models.chapter import ChapterResource, ChapterSection
+from app.ports.data_access.base.books import BooksDataAccess
+from app.ports.data_access.sql.models.book import DBBook, DBBookTagLink, DBBookAuthorsLink
+from app.ports.data_access.sql.models.chapter import DBChapter
+from app.ports.data_access.sql.user_core import SqlDataAccessUserCore
 
 
-class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAccess):
+class BooksSqlDataAccess(SqlDataAccessUserCore[BookResource, DBBook], BooksDataAccess):
     def __init__(self, engine: Engine):
         super().__init__(DBBook, engine)
 
@@ -60,8 +61,6 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
     Sequence[ChapterResource]:
         self.get(user_id, book_id)  # Ensure the book exists for the user
         query = select(DBChapter).where(DBChapter.book_id == book_id)
-        if not include_deleted:
-            query = query.where(DBChapter.is_deleted.is_(False))
         if section is not None:
             query = query.where(DBChapter.section == section)
         with self._session() as session:
@@ -86,7 +85,7 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
             self,
             user_id: str,
             book_id: str,
-            chapter_id: int,
+            chapter_id: str,
     ) -> ChapterResource:
         self.get(user_id, book_id)  # Ensure the book exists for the user
         query = select(DBChapter).where(DBChapter.book_id == book_id, DBChapter.id == chapter_id,
@@ -99,11 +98,49 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
             session.refresh(db_chapter)
             return self._build_chapter_resource_from_db(db_chapter)
 
+    def update_chapters(
+        self,
+        user_id: str,
+        book_id: str,
+        chapters: Sequence[ChapterResource]
+    ) -> Sequence[ChapterResource]:
+        with self._session() as session:
+            session.exec(
+                delete(DBChapter)
+                .where(DBChapter.book_id == book_id)
+            )
+
+            db_chapters = [
+                DBChapter(
+                    id=str(uuid4()),
+                    book_id=book_id,
+                    title=chapter.title,
+                    end_page=chapter.end_page,
+                    section=chapter.section,
+                )
+                for chapter in chapters
+            ]
+            session.add_all(db_chapters)
+            session.commit()
+
+            # Return the created chapters
+            created_chapters = session.exec(
+                select(DBChapter)
+                .where(DBChapter.book_id == book_id)
+            ).all()
+
+            return [
+                ChapterResource(
+                    title=ch.title,
+                    end_page=ch.end_page,
+                    section=ch.section,
+                )
+                for ch in created_chapters
+            ]
+
     @staticmethod
     def _build_chapter_resource_from_db(db_chapter: DBChapter) -> ChapterResource:
-        return ChapterResource(id=db_chapter.id, title=db_chapter.title, section=db_chapter.section,
-                               end_page=db_chapter.end_page, is_deleted=db_chapter.is_deleted,
-                               created_at=db_chapter.created_at, updated_at=db_chapter.updated_at)
+        return ChapterResource(title=db_chapter.title, section=db_chapter.section, end_page=db_chapter.end_page)
 
     @staticmethod
     def _build_db_chapter_from_resource(user_id: str, book_id: str, chapter: ChapterResource) -> DBChapter:
@@ -125,14 +162,14 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
             title=db_instance.title,
             cover_url=db_instance.cover_url,
             status=db_instance.status,
-            authors=[author.id for author in db_instance.authors],
+            authors=[author_link.author_id for author_link in db_instance.authors],
             description=db_instance.description,
             page_count=db_instance.page_count,
             current_page=db_instance.current_page,
             isbn=db_instance.isbn,
             publish_date=db_instance.publish_date,
             edition_date=db_instance.edition_date,
-            tags=[tag.id for tag in db_instance.tags],
+            tags=[tag_link.tag_id for tag_link in db_instance.tags],
             backmatter_roman=db_instance.backmatter_roman,
             rereading_page=db_instance.rereading_page,
             created_at=db_instance.created_at,
@@ -141,36 +178,47 @@ class BooksSQLDataAccess(SQLDataAccessCore[BookResource, DBBook], BooksDataAcces
         )
 
     def _build_db_instance_from_resource(self, user_id: str, resource: BookResource) -> DBBook:
-        with self._session() as session:
-            existing_authors = session.exec(select(DBBookAuthorsLink).where(DBBookTagLink.id == resource.id_)).all()
-            existing_tag_links = session.exec(select(DBBookTagLink).where(DBBookTagLink.book_id == resource.id_)).all()
-
-            existing_tag_ids = [link.tag_id for link in existing_tag_links]
-            new_tags = [tag_id for tag_id in resource.tags if tag_id not in existing_tag_ids]
-            new_tag_links = [DBBookTagLink(book_id=resource, tag_id=tag_id) for tag_id in new_tags]
-
-            existing_author_ids = [link.author_id for link in existing_authors]
-            new_authors = [author_id for author_id in resource.authors if author_id not in existing_author_ids]
-            new_author_links = [DBBookAuthorsLink(book_id=resource.id_, author_id=author_id) for author_id in new_authors]
 
 
-        return DBBook(
+        db_book = DBBook(
             id=resource.id_,
             user_id=user_id,
             title=resource.title,
             cover_url=resource.cover_url,
             status=resource.status,
-            authors=existing_authors + new_author_links,
+            authors=[],
             description=resource.description,
             page_count=resource.page_count,
             current_page=resource.current_page,
             isbn=resource.isbn,
             publish_date=resource.publish_date,
             edition_date=resource.edition_date,
-            tags=existing_tag_links + new_tag_links,
+            tags=[],
             backmatter_roman=resource.backmatter_roman,
             rereading_page=resource.rereading_page,
             created_at=resource.created_at,
             updated_at=resource.updated_at,
             is_deleted=resource.is_deleted
         )
+
+        with self._session() as session:
+
+            session.merge(db_book)
+
+            existing_authors = session.exec(select(DBBookAuthorsLink).where(DBBookTagLink.book_id == resource.id_)).all()
+            existing_tag_links = session.exec(select(DBBookTagLink).where(DBBookTagLink.book_id == resource.id_)).all()
+
+            existing_tag_ids = [link.tag_id for link in existing_tag_links]
+            tag_links_to_keep = [link for link in existing_tag_links if link.tag_id in resource.tags]
+            new_tags = [tag_id for tag_id in resource.tags if tag_id not in existing_tag_ids]
+            new_tag_links = [DBBookTagLink(book=db_book, book_id=resource.id_, tag_id=tag_id) for tag_id in new_tags]
+
+            existing_author_ids = [link.author_id for link in existing_authors]
+            author_links_to_keep = [link for link in existing_authors if link.author_id in resource.authors]
+            new_authors = [author_id for author_id in resource.authors if author_id not in existing_author_ids]
+            new_author_links = [DBBookAuthorsLink(book=db_book, book_id=resource.id_, author_id=author_id) for author_id in new_authors]
+
+            db_book.authors = author_links_to_keep + new_author_links
+            db_book.tags = tag_links_to_keep + new_tag_links
+
+            return db_book

@@ -2,15 +2,15 @@ import pytest
 from datetime import datetime
 from uuid import uuid4
 
-from app.ports.data_access.sql import TagsSQLDataAccess
+from app.ports.data_access.sql import TagsSqlDataAccess
 from app.models.tag import TagResource
 from app.business_logic.exceptions import ResourceNotFoundException
 
 
 @pytest.fixture
 def tags_data_access(in_memory_db_engine):
-    """Create a TagsSQLDataAccess instance with an in-memory database."""
-    return TagsSQLDataAccess(in_memory_db_engine)
+    """Create a TagsSqlDataAccess instance with an in-memory database."""
+    return TagsSqlDataAccess(in_memory_db_engine)
 
 
 @pytest.fixture
@@ -26,8 +26,8 @@ def tag_resource():
     )
 
 
-class TestTagsSQLDataAccess:
-    """Tests for TagsSQLDataAccess."""
+class TestTagsSqlDataAccess:
+    """Tests for TagsSqlDataAccess."""
 
     def test_create_tag(self, tags_data_access, tag_resource, user_id):
         """Test creating a tag."""

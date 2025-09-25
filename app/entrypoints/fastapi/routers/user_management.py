@@ -17,9 +17,9 @@ class UsersManagementRouter(APIRouter):
 
     def _register_routes(self):
         self.get("/")(self._search)
-        self.get("/{id_}")(self._get)
-        self.put("/{id_}")(self._update)
-        self.delete("/{id_}")(self._delete)
+        self.get("/{id_}/")(self._get)
+        self.put("/{id_}/")(self._update)
+        self.delete("/{id_}/")(self._delete)
 
     async def _get(self, id_: str) -> UserResource:
         """Get a user by ID."""
